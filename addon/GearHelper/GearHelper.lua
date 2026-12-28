@@ -21,7 +21,7 @@ local VERSION = "0.2.1"   -- toc.xml's
 -- What each stat is worth (from docs/weights.md)
 --------------------------------------------------------------------------------------------------
 
--- Do random stats on items do anything? From the Bezgelor server's code: no. Not proven in the game yet.
+-- Do random stats on items do anything? On Bezgelor no: items that should have one come without it (seen 12-28).
 local RANDOM_STATS_COUNT = false
 
 local CLEAR = 3          -- percent: a smaller difference isn't worth changing for

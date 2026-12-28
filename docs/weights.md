@@ -8,7 +8,7 @@ Assault Power (AP) rating for damage, Support Power (SP) rating for tanks and he
 
 **Where the numbers come from.** Almost all weights are **computed** by us (see "How the numbers were made"), then checked
 against player guides. Only one 2015-2018 guide with real relative numbers turned up (Abux, Stalker). The others only give an order.
-Nothing here was compared with a live item or character in the running game.
+Compared with one live character (level 9 Stalker, 12-28): the stat formulas fit. The weights themselves are still only computed.
 
 Confidence: **high** = game data and server code agree; **medium** = computed, and the order fits player guides;
 **low** = partly a guess, or no guide to check against.
@@ -187,7 +187,8 @@ Paths are under `apps/bezgelor_world/lib/bezgelor_world/`. Read, not run.
 | **Random stats on dropped items** | **not counted** | `item_properties.ex:33, 269-284` reads fixed stats only; no code found that rolls random ones |
 
 **The random-stat gap matters while levelling.** 13,412 of 19,655 weapon and armour entries for levels 1-49 (68%) have *only* random extra stats.
-From the code, those give just power, armor and health. Not confirmed on a live item. In the add-on, count
+From the code, those give just power, armor and health. On a live character (12-28) two worn items of such kinds showed no random stat, and the crit, crit severity, deflect, armor and health
+totals came to exactly the fixed stats. In the add-on, count
 `tUndefinedProperties.nRandomProperties` as 0.
 
 The server owner can also scale enemy damage (`config/config.exs:177`, normally 1.0). The live value is unknown.
@@ -237,7 +238,8 @@ Checks that passed: estimated AP at item level 120 is about 16,900, against 17,7
 
 ## 9. Not known
 
-- Whether a random stat shown on a live Bezgelor item really does nothing. Easy test: compare the character sheet before and after putting one on.
+- Whether Bezgelor will add random stats later. On 12-28 such items had none. If `/gear debug` ever shows one, compare the character sheet before and after.
+- Where about 11 Assault and 15 Support Power rating came from on that level 9 character: neither gear nor the 18 per level.
 - Weights for Stalker tank and Esper from real players: none found. The old official forum's archive could not be searched, so guides may exist there.
 - How much SP helps a damage player, and AP a tank. The .1, .3 and .5 are guesses.
 - A number for Focus Recovery on retail, and a good one for Focus Pool.

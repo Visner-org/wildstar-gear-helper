@@ -4,7 +4,7 @@ Small set of facts worked out from the client's tables (build 16042) and its pro
 
 ## Rating to percent
 
-Read from the client program: PROVEN (exe), **not yet compared with a live character**.
+Read from the client program: PROVEN (exe), and it matches a live level 9 Stalker on Bezgelor (12-28) for crit chance, crit severity, deflect and armor.
 L = effective level. `base` = the character's base for that stat (0.05 = 5%), from `GetUnitProperty(...Base...).fValue`.
 
 ```lua
@@ -50,7 +50,7 @@ Straight line up to the soft cap, then each point gives less and less. At level 
 - Armor and Toughness have a soft cap of 0: they shrink from the first point. Resist ratings (Physical 26, Tech 27, Magic 28) are added to Armor.
 - Vigor starts at 100. Base crit severity is 1.5 (= 150%).
 - Focus Recovery (`RatingFocusRecovery` 6) uses a variant with maximum focus in it. CC Resilience (`RatingCCResilience` 64) has its own formula, not decoded.
-- Assault Power = Assault Power Rating x 0.25, Support Power the same. PROVEN (exe) for the shape; that 0.25 is the live value is a GUESS (check: `GetAssaultPower()` / rating).
+- Assault Power = Assault Power Rating x 0.25, Support Power the same. PROVEN (exe) for the shape; 0.25 is right on a live character (838.88 -> 209.72, 12-28).
 
 ## What the stats do (from the game's own text, shortened)
 

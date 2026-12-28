@@ -219,9 +219,56 @@ test("weapons: item level with the right power", function()
 	addon:OnChange() tick() eq(text(1, "Why"), "Weapon: Higher level than Fine Claws")
 end)
 
-test("item level wins when far apart, not at 50", function()
+test("points beat item level, both ways", function()
+	new_game(1, 50)
+	-- A weapon one level lower with good extra stats.
+	wear(item("Old", "WeaponPrimary", { [AP] = 9801 }, { level = 100 }))
+	carry(item("Fine", "WeaponPrimary", { [AP] = 9703 }, { level = 99, other = { [CRIT] = 500, [VIGOR] = 500 } }))
+	start() gear() role("damage") eq(text(1, "Why"), "Weapon: 4% better than Old")
+	-- A tank keeps the hat that's better for tanking.
+	new_game(1, 10)
+	wear(item("Tank Hat", "Head", { [SP] = 60, [ARMOR] = 20 }, { level = 10 }))
+	carry(item("Sharp Hat", "Head", { [AP] = 70, [ARMOR] = 10 }, { level = 14 }))
+	start() gear() role("tank") eq(#rows(), 0)
+	-- Armor many levels lower, but clearly better.
 	new_game()
-	local old, new = item("Old", "Legs", { [AP] = 100 }, { level = 5 }), item("New", "Legs", { [AP] = 95 }, { level = 9 })
+	wear(item("Plain", "Chest", { [AP] = 100 }, { level = 12 }))
+	carry(item("Fine", "Chest", { [AP] = 120 }, { level = 8 }))
+	start() gear() eq(text(1, "Why"), "Chest: 20% better than Plain")
+end)
+
+test("armor for the other role is no gain for damage", function()
+	new_game(5, 10)
+	wear(item("Mine", "Chest", { [AP] = 45, [HEALTH] = 750, [ARMOR] = 250 }, { level = 10 }))
+	carry(item("Healer's", "Chest", { [SP] = 63, [HEALTH] = 1050, [ARMOR] = 350 }, { level = 14 }))
+	start() gear() role("damage") eq(#rows(), 0)
+	role("questing") eq(#rows(), 1)   -- there the health and armor do help
+	bags[1], worn[SLOT.Chest] = worn[SLOT.Chest], bags[1]
+	worn[SLOT.Chest].place, bags[1].place = 0, 256
+	addon:OnChange() tick() role("damage") eq(#rows(), 0)   -- and no swapping back and forth
+	carry(item("Old", "Chest", { [AP] = 80, [HEALTH] = 1050, [ARMOR] = 350 }, { level = 14 }))
+	addon:OnChange() tick() has(text(1, "Why"), "better than Healer's")
+end)
+
+test("healers: a stronger shield", function()
+	new_game(4, 10)
+	wear(item("Old Shield", "Shields", { [41] = 500 }, { level = 10 }))
+	carry(item("New Shield", "Shields", { [41] = 600 }, { level = 10 }))
+	start() gear() role("healing") eq(text(1, "Why"), "Shield: 20% better than Old Shield")
+end)
+
+test("a stat the game says nothing about", function()
+	new_game()
+	local hat = item("Hat", "Head", { [AP] = 100 }, { unrolled = 1 })
+	hat.info.arBudgetBasedProperties = { { nValue = 5 }, 7 }
+	base[hat.id] = hat
+	wear(item("Old", "Head", { [AP] = 50 })) carry(hat)
+	start() gear() eq(text(1, "Why"), "Head: Much better than Old")
+end)
+
+test("item level wins when far apart and about equal, not at 50", function()
+	new_game()
+	local old, new = item("Old", "Legs", { [AP] = 100 }, { level = 5 }), item("New", "Legs", { [AP] = 98 }, { level = 9 })
 	wear(old) carry(new) start() gear() eq(text(1, "Why"), "Legs: Higher level than Old")
 	new.info.nEffectiveLevel = 8 addon:OnChange() tick() eq(#rows(), 0)
 	new.info.nEffectiveLevel = 90 me.level = 50 addon:OnChange() tick() eq(#rows(), 0)

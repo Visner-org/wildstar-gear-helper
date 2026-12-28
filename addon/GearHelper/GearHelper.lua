@@ -15,7 +15,7 @@ pcall(require, "ApolloTimer")
 pcall(require, "QuestLib")
 pcall(require, "Episode")
 
-local VERSION = "0.2.0"   -- toc.xml's
+local VERSION = "0.2.1"   -- toc.xml's
 
 --------------------------------------------------------------------------------------------------
 -- What each stat is worth (from docs/weights.md)
@@ -25,7 +25,7 @@ local VERSION = "0.2.0"   -- toc.xml's
 local RANDOM_STATS_COUNT = false
 
 local CLEAR = 3          -- percent: a smaller difference isn't worth changing for
-local LEVELS_WIN = 3     -- below level 50, an item more than this many item levels higher wins
+local LEVELS_WIN = 3     -- below level 50, when the points don't decide, an item more than this many item levels higher wins
 local TOP_LEVEL = 50
 
 -- Strikethrough only helps until enemies no longer deflect you. How much is enough, for each character level:
@@ -68,7 +68,7 @@ local CASTER_DAMAGE = with(DAMAGE, { Rating_AvoidReduce = { .57, .8, .21, .53 },
 
 local CASTER_HEALING = { SupportRating = { 1, 1 }, RatingMultiHitChance = { .32, .46 }, RatingMultiHitAmount = { .035, .27 },
 	Rating_CritChanceIncrease = { .22, .38 }, RatingCritSeverityIncrease = { .09, .38 }, RatingIntensity = { .3, .3 },
-	BaseFocusPool = { .5, 2 } }
+	BaseFocusPool = { .5, 2 }, ShieldCapacityMax = { .05, .05 } }
 
 local WEIGHTS = {
 	Stalker = {
@@ -286,7 +286,9 @@ function GearHelper:Fixed(id)
 		self.fixed[id] = false
 		if unrolled(base) > 0 then
 			local stats = {}
-			for _, stat in each(base.arBudgetBasedProperties) do stats[stat.eProperty] = true end
+			for _, stat in each(base.arBudgetBasedProperties) do
+				if type(stat) == "table" and stat.eProperty ~= nil then stats[stat.eProperty] = true end
+			end
 			self.fixed[id] = stats
 		end
 	end
@@ -296,8 +298,9 @@ end
 local function add_stats(totals, list, fixed)
 	local left_out = false
 	for _, stat in each(list) do
-		local property, value = stat.eProperty, tonumber(stat.nValue)
-		if fixed and not fixed[property] then
+		local property, value
+		if type(stat) == "table" then property, value = stat.eProperty, tonumber(stat.nValue) end
+		if fixed and property ~= nil and not fixed[property] then
 			left_out = true
 		elseif property ~= nil and value then
 			totals[property] = (totals[property] or 0) + value
@@ -382,21 +385,19 @@ local function compare(new, old, me, weapon)
 		if kind == "better" then return kind, percent end
 		return "better"
 	end
+	-- Armor for the other role has more health and armor when it's newer. That's no gain for pure damage or healing.
+	if kind == "better" and new.wrong and not old.wrong and me.role ~= "questing" then return nil end
+	if kind == "better" or kind == "worse" then return kind, percent end
 	local gap = (new.level and old.level) and new.level - old.level or 0
 	-- A weapon is nearly all power, and that comes with its level.
 	local enough = weapon and 0 or LEVELS_WIN
 	if math.abs(gap) > enough and new.wrong == old.wrong and (weapon or me.level < TOP_LEVEL) then
-		if gap > 0 then
-			if kind == "better" then return kind, percent end
-			return (not weapon or kind ~= "worse") and "higher" or nil
-		end
-		if kind == "worse" then return kind, percent end
-		return (not weapon or kind ~= "better") and "lower" or nil
+		return gap > 0 and "higher" or "lower"
 	end
 	-- No numbers at all, or only random stats set them apart: then the newer one.
 	local unclear = new.score <= 0 or (me.level < TOP_LEVEL and new.wrong == old.wrong and (new.random or old.random))
 	if kind == "same" and unclear and gap ~= 0 then return gap > 0 and "higher" or "lower" end
-	if RANDOM_STATS_COUNT and new.unrolled and kind ~= "better" then return nil end
+	if RANDOM_STATS_COUNT and new.unrolled then return nil end
 	return kind, percent
 end
 

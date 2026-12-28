@@ -16,7 +16,7 @@ Confidence: **high** = game data and server code agree; **medium** = computed, a
 ## 1. Simple rule set
 
 1. **Weapon:** take the highest item level with the right power type. It is about 73% of all the AP on your gear. One item level is about +6% damage at level 5 and +3% at level 10; its other stats are worth about 0.2 item level.
-2. **Other slots:** more than about 3 item levels higher wins. Within 3, compare the weighted score.
+2. **Other slots:** compare the weighted score. If that's about equal, more than about 3 item levels higher wins.
 3. **Right power type first.** AP for damage and questing, SP for healing, both for tanks. A half/half item has 25% more in total, but only helps someone who uses both.
 4. **Strikethrough** is the best stat until the target no longer deflects you, then it drops (section 5).
 5. **Count as 0 on Bezgelor:** Reflect, Focus Recovery, Tenacity/Hope/Toughness, the old stats (Brutality, Finesse, Insight, Tech, Grit, Moxie), random stats, and PvP stats outside PvP matches.
@@ -115,6 +115,7 @@ Order checked against:
 | Intensity | .3 / .3 | .3 / .3 | low |
 | Focus Pool | .5 / 2 | .5 / 2 | low |
 | Focus Recovery | 0 on Bezgelor | 0 on Bezgelor | high (retail: very good, number unknown) |
+| Shield Capacity | .05 / .05 | .05 / .05 | low (guess, as for damage) |
 | Strikethrough, Vigor | 0 | 0 | high |
 
 Intensity computes to .46-.65, but it also makes skills cost more Focus and guides rank it low, so it is cut to .3 (judgement).
@@ -218,7 +219,7 @@ From the client's item formulas. High confidence for the amounts, medium for the
 | 100 | 9801 | 446 | 569 | 342 | 330 | 594 |
 | 120 | 11761 | 535 | 724 | 434 | 403 | 725 |
 
-- **When does a lower item level win?** Weapon: only if the higher one has the wrong power type. Armour at level 10: one full good stat is worth 8-9 item levels of pure damage, but only 2-3 once health and armor count too. Hence the "3 item levels" rule.
+- **When does a lower item level win?** Weapon: if the higher one has the wrong power type, or has much worse extra stats. Armour at level 10: one full good stat is worth 8-9 item levels of pure damage, but only 2-3 once health and armor count too. So the add-on compares scores first, and item level only decides when they're about equal.
 - At 50, extra stats on armour are worth more than the AP on it, so compare scores, not item level.
 - A 2015 answer for new players says the same: ["just going to take the bigger assault power increase"](https://www.reddit.com/comments/3ovhe4/_/cw10d94).
 - **Runes:** AP and SP can't be runed. Below 50 gear is replaced too fast to bother. At 50 set bonuses are a big part of your power. Multi-Hit Severity and Glance Mitigation came only from set bonuses in 2016 ([tank](https://web.archive.org/web/20160304013532/http://www.redvelvetninjas.com:80/tanking-runes), [healer](https://web.archive.org/web/20160304013055/http://www.redvelvetninjas.com:80/healer-runes)). The weights above don't score set bonuses.

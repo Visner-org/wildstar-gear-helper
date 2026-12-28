@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Addon Name="GearHelper" Version="0.2.0" APIVersion="16" Author="Visner-org" Description="Tells you which gear to put on. Type /gear.">
+    <Script Name="QuestRewards.lua"/>
+    <Script Name="GearHelper.lua"/>
+</Addon>

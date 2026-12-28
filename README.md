@@ -12,13 +12,12 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
 
 ## Install
 
-1. Close the game.
-2. Download [GearHelper-addon.zip](https://github.com/Visner-org/wildstar-gear-helper/releases/latest/download/GearHelper-addon.zip)
+1. Download [GearHelper-addon.zip](https://github.com/Visner-org/wildstar-gear-helper/releases/latest/download/GearHelper-addon.zip)
    and unpack its `GearHelper` folder into the game's `Addons` folder, so you get `Addons\GearHelper\toc.xml`.
    - Windows: `%APPDATA%\NCSOFT\WildStar\Addons` (paste that in Explorer's address bar; make the folder if it isn't there).
    - Mac and Linux: the same folder inside the Wine prefix or bottle the game runs in, under
      `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
-3. Start the game and type `/gear`.
+2. If the game is open, type `/reloadui`. Otherwise, start it. Then type `/gear`.
 
 ## Commands
 

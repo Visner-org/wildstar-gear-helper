@@ -110,7 +110,7 @@ local function new_game(class, level)
 		timers[#timers + 1] = { seconds = seconds, method = method }
 		return timers[#timers]
 	end }
-	ChatSystemLib = { ChatChannel_System = 1, PostOnChannel = function(_, text) chat[#chat + 1] = text end }
+	ChatSystemLib = { ChatChannel_Command = 1, PostOnChannel = function(kind, text) assert(kind == 1, "wrong chat type") chat[#chat + 1] = text end }
 	GameLib = { CodeEnumAddonSaveLevel = { Account = 1, Character = 3 }, CodeEnumEquippedItems = SLOT,
 		CodeEnumClass = { Warrior = 1, Engineer = 2, Esper = 3, Medic = 4, Stalker = 5, Spellslinger = 7 },
 		CodeEnumEquipItemResult = { Ok = 0, Invalid = 5 }, CodeEnumConfirmButtonType = { CopyToClipboard = 7 },

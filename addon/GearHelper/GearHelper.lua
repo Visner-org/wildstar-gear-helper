@@ -183,7 +183,7 @@ local function each(list) return ipairs(type(list) == "table" and list or {}) en
 local function say(text)
 	text = "Gear Helper: " .. text
 	local ok = pcall(function()
-		ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, text, "")
+		ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_Command, text, "")
 	end)
 	if not ok then pcall(function() Print(text) end) end
 end

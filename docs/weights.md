@@ -238,7 +238,7 @@ Checks that passed: estimated AP at item level 120 is about 16,900, against 17,7
 
 ## 9. Not known
 
-- Whether Bezgelor will add random stats later. On 12-28 such items had none. If `/gear debug` ever shows one, compare the character sheet before and after.
+- Whether Bezgelor will add random stats later. On 12-28 such items had none. If `/gearhelper debug` ever shows one, compare the character sheet before and after.
 - Where about 11 Assault and 15 Support Power rating came from on that level 9 character: neither gear nor the 18 per level.
 - Weights for Stalker tank and Esper from real players: none found. The old official forum's archive could not be searched, so guides may exist there.
 - How much SP helps a damage player, and AP a tank. The .1, .3 and .5 are guesses.

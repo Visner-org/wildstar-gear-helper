@@ -285,7 +285,7 @@ end
 - **Marks that exist** (in stock files): `CRB_Basekit:kitIcon_Holo_UpArrow`, `CRB_Basekit:kitIcon_Green_Checkmark`, `CRB_Basekit:kitIcon_Holo_Checkmark`, `CRB_DialogSprites:sprDialog_Icon_Check`. Can't use: `ClientSprites:Icon_Windows_UI_CRB_Tooltip_Restricted`.
 - **More fonts**: `CRB_InterfaceSmall`, `CRB_InterfaceSmall_O`, `CRB_Header9`, `CRB_Header11`, `CRB_HeaderSmall`.
 - **ActionConfirmButton** is needed only for actions such as copying to the clipboard, salvaging, or the bind confirm (list at data.xml:4630-4663). Not for `EquipBagItem`.
-- **Slash command**: `Apollo.RegisterSlashCommand("gear", "OnSlash", self)`; handler `(strCommand, strArgs)`. PROVEN FightNotes.
+- **Slash command**: `Apollo.RegisterSlashCommand("gearhelper", "OnSlash", self)`; handler `(strCommand, strArgs)`. PROVEN FightNotes.
 - **Saving**: `OnSave(eLevel)` returns a plain table, `OnRestore(eLevel, tData)` gets it back; `GameLib.CodeEnumAddonSaveLevel.Character` for one character (ImprovedSalvage.lua:33-47). PROVEN. Written only at logout or `/reloadui`. Items can't be saved, only ids and numbers.
 - **Interface menu**: fire `InterfaceMenuList_NewAddOn` with name and `{eventToFire, keybindName or "", iconSprite or ""}`; do it at load and again on `InterfaceMenuListHasLoaded` (Character.lua:219-220, 343-345). An empty icon shows the first letter (InterfaceMenuList.lua:183). PROVEN.
 - **toc.xml**: `APIVersion="16"` (FightNotes). `Apollo.RegisterAddon(self, false, "", {})`; the last list names add-ons that must load first, and we fail to load if one is missing (DOCUMENTED). Leave it empty: players may have replaced ToolTips or Dialog.
@@ -319,7 +319,7 @@ local function forms()
 end
 
 function GearHelper:OnLoad()
-	Apollo.RegisterSlashCommand("gear", "OnSlash", self)
+	Apollo.RegisterSlashCommand("gearhelper", "OnSlash", self)
 	Apollo.RegisterEventHandler("UpdateInventory", "OnInventoryChanged", self)
 	Apollo.RegisterEventHandler("PlayerEquippedItemChanged", "OnInventoryChanged", self)
 	Apollo.RegisterEventHandler("Dialog_ShowState", "OnDialogState", self)

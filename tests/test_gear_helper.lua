@@ -90,7 +90,7 @@ local function new_game(class, level)
 		GetSupportPower = function() return 45 end, GetMaxHealth = function() return 6789 end }
 	Apollo = { RegisterAddon = function(a) addon = a end,
 		RegisterEventHandler = function(e, h, o) assert(type(o[h]) == "function", h) handlers[e] = h end,
-		RegisterSlashCommand = function(name, h, o) assert(name == "gear" and type(o[h]) == "function") handlers.slash = h end,
+		RegisterSlashCommand = function(name, h, o) assert((name == "gearhelper" or name == "ghelp") and type(o[h]) == "function") handlers.slash = h end,
 		GetAddon = function() return nil end, GetPackage = function() return nil end, RegisterPackage = function() end,
 		GetString = function(id) return titles[id] or "" end,
 		LoadForm = function(doc, name, parent, owner)
@@ -150,7 +150,7 @@ local function waiting()
 	return n
 end
 local function start() dofile(FILE) addon:OnLoad() tick() end
-local function gear() fire("slash", "gear", "") return addon.wnd end
+local function gear() fire("slash", "gearhelper", "") return addon.wnd end
 local function rows() return addon.wnd:FindChild("Rows").kids end
 local function text(i, part) return rows()[i]:FindChild(part).text end
 local function status() return addon.wnd:FindChild("Status").text end
@@ -305,7 +305,7 @@ test("random stats don't count, and nothing is said about them", function()
 	wear(item("Old", "Legs", { [AP] = 100 }))
 	local rolled = item("Rolled", "Legs", { [AP] = 100 }, { id = 7, other = { [CRIT] = 900 } })
 	carry(rolled) start() gear() eq(#rows(), 0) eq(addon:TooltipLine(rolled), nil)
-	fire("slash", "gear", "debug") has(copied, "34 stat34=900 RANDOM") has(copied, "random stats count: false")
+	fire("slash", "gearhelper", "debug") has(copied, "34 stat34=900 RANDOM") has(copied, "random stats count: false")
 	base[7] = nil addon.fixed = {} addon:OnChange() tick() eq(#rows(), 1)   -- the game can't tell which are random
 end)
 
@@ -337,14 +337,14 @@ test("chat line for a better item, once, not in a fight, quiet", function()
 	combat = true carry(new) for _ = 1, 20 do fire("UpdateInventory") end eq(waiting(), 1) eq(timers[#timers].seconds, 0.5)
 	tick() eq(#chat, 0)
 	combat = false fire("UnitEnteredCombat", GameLib.GetPlayerUnit(), false) tick()
-	eq(chat[1], "Gear Helper: better for questing: New Hat (+50%). Type /gear to put it on.")
+	eq(chat[1], "Gear Helper: better for questing: New Hat (+50%). Type /gearhelper to put it on.")
 	fire("UpdateInventory") tick() eq(#chat, 1)
 	carry(new, item("Boots", "Feet", { [AP] = 9 }), item("Gloves", "Hands", { [AP] = 9 })) fire("UpdateInventory") tick()
-	eq(chat[2], "Gear Helper: 2 better items in your bags. Type /gear to put them on.")
-	fire("slash", "gear", "quiet") eq(#chat, 3)
+	eq(chat[2], "Gear Helper: 2 better items in your bags. Type /gearhelper to put them on.")
+	fire("slash", "gearhelper", "quiet") eq(#chat, 3)
 	carry(new, item("Pants", "Legs", { [AP] = 9 })) fire("UpdateInventory") tick() eq(#chat, 3)
-	fire("slash", "gear", "quiet") fire("UpdateInventory") tick() eq(#chat, 4)
-	fire("slash", "gear", "help") eq(#chat, 7)
+	fire("slash", "gearhelper", "quiet") fire("UpdateInventory") tick() eq(#chat, 4)
+	fire("slash", "gearhelper", "help") eq(#chat, 7)
 end)
 
 test("role: stance, healers, saved", function()
@@ -353,7 +353,7 @@ test("role: stance, healers, saved", function()
 	new_game(4) wear(item("Old Hat", "Head", { [AP] = 100 })) start() gear()
 	eq(addon.wnd:FindChild("Title").text, "Best gear for damage") role("healing")
 	eq(addon.wnd:FindChild("Title").text, "Best gear for healing")
-	fire("slash", "gear", "quiet")
+	fire("slash", "gearhelper", "quiet")
 	eq(addon:OnSave(1), nil) local saved = addon:OnSave(3)
 	dofile(FILE) addon:OnRestore(1, { role = "damage" }) addon:OnRestore(3, saved) addon:OnRestore(3, nil) addon:OnLoad() tick() gear()
 	eq(addon.wnd:FindChild("Title").text, "Best gear for healing") assert(addon.quiet)
@@ -436,20 +436,20 @@ test("tooltips: the game puts its own function over ours", function()
 	local ok, why = pcall(Tooltip.GetItemTooltipForm, "c", "w", new, {}) eq(ok, false) eq(why, "stock") eq(addon.inTooltip, false)
 	for _ = 1, 30 do Tooltip.GetItemTooltipForm = function() return "one" end tick() end
 	assert(addon.hooks <= 10)
-	fire("slash", "gear", "debug")
+	fire("slash", "gearhelper", "debug")
 end)
 
 test("debug text", function()
 	new_game()
 	wear(item("Old Hat", "Head", { [AP] = 100 }, { runes = { [CRIT] = 7 }, spells = "Zap" })) carry(item("50% Hat", "Head", { [AP] = 120 }))
-	start() fire("slash", "gear", "debug")
+	start() fire("slash", "gearhelper", "debug")
 	for _, part in ipairs({ "class Stalker (5) | level 5", "stance 1", "AssaultPower 123", "SupportPower 45", "MaxHealth 6789",
 		"CritChance 5.5 state 1", "AssaultRating 35 400", "worn: Old Hat", "rune 1: filled, off nil, 34 stat34=7", "effect: Zap",
 		"bag 0: 50% Hat", "goes in place of: Old Hat", "questing 100.0", "tank 50.0" }) do has(copied, part) end
 	lacks(copied, "Zyxwina")
 	addon:OnCloseCopy() eq(addon.copyWnd, nil)
-	XmlDoc = nil addon.doc = nil fire("slash", "gear", "debug") has(chat[#chat], "couldn't open")
-	fire("slash", "gear", "") eq(chat[#chat], "Gear Helper: put on: 50% Hat (Head, +18%)")
+	XmlDoc = nil addon.doc = nil fire("slash", "gearhelper", "debug") has(chat[#chat], "couldn't open")
+	fire("slash", "gearhelper", "") eq(chat[#chat], "Gear Helper: put on: 50% Hat (Head, +18%)")
 end)
 
 test("only random stats: a newer item is still named", function()
@@ -630,7 +630,7 @@ end)
 test("coming up: says nothing when the game doesn't tell enough", function()
 	local function quiet(f)
 		questing() facts({ id = 11, rewards = { reward(501, "Hat", "Head", { [AP] = 200 }) } }) f() start() gear() eq(#rows(), 0)
-		fire("slash", "gear", "debug") return copied
+		fire("slash", "gearhelper", "debug") return copied
 	end
 	has(quiet(function() log = {} end), "quest log not told") has(quiet(function() log = { [7] = 1 } end), "quest log not told")
 	has(quiet(function() QuestLib = nil end), "missing: QuestLib.GetAllEpisodes")
@@ -643,7 +643,7 @@ test("coming up: says nothing when the game doesn't tell enough", function()
 	local list = GearHelperQuestRewards GearHelperQuestRewards = nil
 	Apollo.GetPackage = function(name) assert(name == "GearHelper:QuestRewards") return { tPackage = list } end
 	start() gear() eq(text(2, "Why"), "From the quest Quest 11 (level 5)")
-	fire("slash", "gear", "debug") has(copied, "side 1, zone 14140, 1 quests to have, 1 better") has(copied, "quest 11, item 501: Head: much better")
+	fire("slash", "gearhelper", "debug") has(copied, "side 1, zone 14140, 1 quests to have, 1 better") has(copied, "quest 11, item 501: Head: much better")
 end)
 
 test("the real quest list is sound, holds only numbers, and works", function()
@@ -682,7 +682,7 @@ local function everything()
 	addon:OnRestore(3, { role = "tank" }) addon:OnLoad() tick() tick() tick()
 	for _, e in ipairs({ "UpdateInventory", "PlayerEquippedItemChanged", "ItemModified", "UnitEnteredCombat", "Dialog_Close",
 		"ItemConfirmSoulboundOnEquip", "PlayerLevelChange", "CharacterCreated", "ChangeWorld" }) do if handlers[e] then fire(e) end end
-	for _, word in ipairs({ "", "help", "debug", "quiet", "quiet" }) do addon:OnSlash("gear", word) tick() end
+	for _, word in ipairs({ "", "help", "debug", "quiet", "quiet" }) do addon:OnSlash("gearhelper", word) tick() end
 	addon:OnSlash() if addon.wnd then
 		for i = 1, #windows do
 			local name = windows[i].node.Name
@@ -743,7 +743,7 @@ test("any missing or broken part of the game", function()
 end)
 
 test("every weight is for a real stat, and the form is sound", function()
-	full_game() start() gear() fire("slash", "gear", "debug")
+	full_game() start() gear() fire("slash", "gearhelper", "debug")
 	local function walk(node)
 		for _, kid in ipairs(node) do walk(kid) end
 		if node.Class == "Button" or node.Class == "ActionConfirmButton" then eq(node.RelativeToClient, 0) eq(node.NoClip, 1) end

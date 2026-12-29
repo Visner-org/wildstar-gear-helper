@@ -1,6 +1,6 @@
 # Gear Helper
 
-A WildStar add-on for people who don't want to think about gear. Type `/gear` and it tells you:
+A WildStar add-on for people who don't want to think about gear. Type `/gearhelper` (or `/ghelp`) and it tells you:
 
 - **What to put on:** gear in your bags that's better than what you wear, with a button to put it on.
 - **What's coming up:** quests near your level that give something better.
@@ -17,20 +17,20 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
    - Windows: `%APPDATA%\NCSOFT\WildStar\Addons` (paste that in Explorer's address bar; make the folder if it isn't there).
    - Mac and Linux: the same folder inside the Wine prefix or bottle the game runs in, under
      `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
-2. If the game is open, type `/reloadui`. Otherwise, start it. Then type `/gear`.
+2. If the game is open, type `/reloadui`. Otherwise, start it. Then type `/gearhelper`.
 
 ## Commands
 
-- `/gear` opens the window.
-- `/gear quiet` turns the chat lines about better items off or on.
-- `/gear debug` copies your gear's numbers, to report a problem.
+- `/gearhelper` opens the window.
+- `/gearhelper quiet` turns the chat lines about better items off or on.
+- `/gearhelper debug` copies your gear's numbers, to report a problem.
 
 ## Good to know
 
 - It's new, and has only been tried on the Bezgelor server, on a low-level Stalker. Other classes and level 50 gear follow
   the game's numbers, but nobody has checked them in the game yet.
 - "Coming up" knows quests up to about level 30. It doesn't know shops or what monsters drop.
-- Wrong advice? [Open an issue](https://github.com/Visner-org/wildstar-gear-helper/issues) and paste what `/gear debug` copied.
+- Wrong advice? [Open an issue](https://github.com/Visner-org/wildstar-gear-helper/issues) and paste what `/gearhelper debug` copied.
   That has your class, level and gear in it.
 
 ## License

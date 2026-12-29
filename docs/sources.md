@@ -7,7 +7,7 @@ Server = Bezgelor source, commit 35b0689 (27 Dec 2026). The live server may run 
 |---|---|---|---|
 | Quest rewards | Yes: Quest2Reward → Item2, 3,461 gear rows on 591 quests; level, side, zone, quests before it in Quest2 | Yes, pays exactly those rows, and checks side, level, quests before it (`quest/quest_log.ex`, `quest/item_rewards.ex`) | **Yes** |
 | Shops | Only that someone is a shop, not what they sell | 942 shops in `vendor_stock.json`: 414 from archived web pages, 15 worked out, 513 marked "guess" | No, over half guessed |
-| Creature drops | No | `loot/gear.json` and the like: made up by the server's makers, without the original chances | No |
+| Creature drops | No | `loot/gearhelper.json` and the like: made up by the server's makers, without the original chances | No |
 | Challenges | Partly: Challenge → RewardTrack → RewardTrackRewards; not looked at further | Not checked | No |
 | Path missions | PathReward, 302 rows with items or quests | Not checked | No |
 | Crafting | TradeskillSchematic2, 2,867 recipes and what they make | Not checked | No: needs a skill and materials |
@@ -46,4 +46,4 @@ worn gear can't be read, or a name is missing.
 
 ## In the live game
 Tried on 27 Dec 2026 with a level 5 Exile Stalker: quest and zone names, the quest log, rewards and "ready to hand in" show
-up right. Not proven: that every finished quest is in that list, and `CanEquip()` for every class. `/gear debug` has a "coming up" part.
+up right. Not proven: that every finished quest is in that list, and `CanEquip()` for every class. `/gearhelper debug` has a "coming up" part.

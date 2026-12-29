@@ -1,7 +1,7 @@
 -- Gear Helper, an add-on for WildStar: says which gear in your bags is better than what you wear.
 -- Copyright (C) 2026 Visner-org. GPL-3.0-or-later, see LICENSE.
 --
--- /gear opens the window: what to put on, and quests that give something better. /gear quiet turns the "better item" chat lines off or on, /gear help lists all.
+-- /gearhelper (or /ghelp) opens the window: what to put on, and quests that give something better. /gearhelper quiet turns the "better item" chat lines off or on, /gearhelper help lists all.
 -- It never sells, deletes or salvages anything, and never picks a quest reward for you.
 
 require "Apollo"
@@ -15,7 +15,7 @@ pcall(require, "ApolloTimer")
 pcall(require, "QuestLib")
 pcall(require, "Episode")
 
-local VERSION = "0.2.2"   -- toc.xml's
+local VERSION = "0.2.3"   -- toc.xml's
 
 --------------------------------------------------------------------------------------------------
 -- What each stat is worth (from docs/weights.md)
@@ -529,9 +529,9 @@ function GearHelper:Announce(quietly)
 	end
 	if silent or #new == 0 then return end
 	if #new == 1 then
-		say(string.format("better for %s: %s (%s). Type /gear to put it on.", doing(role), name_of(new[1].item), short(new[1].up)))
+		say(string.format("better for %s: %s (%s). Type /gearhelper to put it on.", doing(role), name_of(new[1].item), short(new[1].up)))
 	else
-		say(#new .. " better items in your bags. Type /gear to put them on.")
+		say(#new .. " better items in your bags. Type /gearhelper to put them on.")
 	end
 end
 
@@ -694,7 +694,7 @@ function GearHelper:BestReward(quest, names)
 	return best
 end
 
--- Needs a Scan first. Gives the list for the window (may be empty), then a line on why for /gear debug.
+-- Needs a Scan first. Gives the list for the window (may be empty), then a line on why for /gearhelper debug.
 function GearHelper:Coming()
 	local ok, picks, why = pcall(function()
 		if not self.me or not self.best or not self.me.class then return {}, "no gear" end
@@ -1215,7 +1215,7 @@ function GearHelper:OnHookTooltips()
 end
 
 --------------------------------------------------------------------------------------------------
--- /gear debug: the raw facts, to paste to whoever works on this add-on. No character or account names.
+-- /gearhelper debug: the raw facts, to paste to whoever works on this add-on. No character or account names.
 --------------------------------------------------------------------------------------------------
 
 -- Power, health and shield first: a copy before and one after putting an item on show what it really does.
@@ -1363,7 +1363,9 @@ function GearHelper:OnLoad()
 	}) do
 		pcall(function() Apollo.RegisterEventHandler(name, method, self) end)
 	end
-	pcall(function() Apollo.RegisterSlashCommand("gear", "OnSlash", self) end)
+	for _, command in ipairs({ "gearhelper", "ghelp" }) do   -- not /gear: another add-on, Gear, has it
+		pcall(function() Apollo.RegisterSlashCommand(command, "OnSlash", self) end)
+	end
 	self:OnHookTooltips()
 	self:Schedule(3)
 end
@@ -1374,14 +1376,14 @@ function GearHelper:OnSlash(_, args)
 		self:Open()
 	elseif word == "quiet" then
 		self.quiet = not self.quiet
-		say(self.quiet and "quiet. No more chat lines about better items in your bags. /gear quiet turns them back on."
+		say(self.quiet and "quiet. No more chat lines about better items in your bags. /gearhelper quiet turns them back on."
 			or "you'll get a chat line when a better item enters your bags.")
 	elseif word == "debug" then
 		self:OpenDebug()
 	else
-		say("/gear shows what to put on, and quests that give something better.")
-		say("/gear quiet turns the chat lines about better items off or on.")
-		say("/gear debug copies your gear's numbers, to report a problem.")
+		say("/gearhelper shows what to put on, and quests that give something better.")
+		say("/gearhelper quiet turns the chat lines about better items off or on.")
+		say("/gearhelper debug copies your gear's numbers, to report a problem.")
 	end
 end
 

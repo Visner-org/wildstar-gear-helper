@@ -15,7 +15,7 @@ pcall(require, "ApolloTimer")
 pcall(require, "QuestLib")
 pcall(require, "Episode")
 
-local VERSION = "0.2.1"   -- toc.xml's
+local VERSION = "0.2.2"   -- toc.xml's
 
 --------------------------------------------------------------------------------------------------
 -- What each stat is worth (from docs/weights.md)

@@ -1015,6 +1015,11 @@ function GearHelper:Refresh()
 			if pcall(self.DrawComing, self, list, height, coming[i]) then height = height + ROW end
 		end
 	end
+	-- The open drop-down gets the room to itself: the game draws the rows' words over anything lying on them.
+	local open = self.listOpen == true and (self.listRows or 0) > 0
+	call(call(self.wnd, "FindChild", "Rows"), "Show", not open)
+	call(call(self.wnd, "FindChild", "Empty"), "Show", not open)
+	if open then height = math.max(height, self.listRows * 36 + 8) end
 	pcall(function()
 		local left, top, right = self.wnd:GetAnchorOffsets()
 		self.wnd:SetAnchorOffsets(left, top, right, top + TOP + BOTTOM + height)
@@ -1339,10 +1344,12 @@ function GearHelper:DrawSets()
 	local list = part("SetList")
 	call(list, "DestroyChildren")
 	call(list, "Show", self.listOpen == true and set ~= nil)
+	self.listRows = 0
 	if not (self.listOpen and set) then return end
 	local names = {}
 	for i, other in ipairs(group.list) do names[i] = { other.name, i } end
 	if #names < MAX_SETS then names[#names + 1] = { "+ New set...", "new" } end
+	self.listRows = #names
 	pcall(function()
 		for i, entry in ipairs(names) do
 			local row = self:Load("GearHelperSetItem", list)

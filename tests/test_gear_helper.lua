@@ -539,6 +539,7 @@ test("gear sets: named ones per role, swap back, upgrades follow", function()
 	wear(hat2, gloves2) carry(hat, gloves)
 	-- A second set under the same role.
 	addon:OnPickSet() eq(list()[1].text, "Dungeon") eq(list()[2].text, "+ New set...")
+	eq(part("Rows").shown, false) addon:OnPickSet() eq(part("Rows").shown, true) addon:OnPickSet()
 	addon:OnChooseSet(list()[2], list()[2]) name("dungeon") eq(addon.nameWnd:FindChild("Words").text, "There's already a set with that name.")
 	name("PvP") eq(part("PickSet").text, "PvP  v")
 	equip = function(n)   -- swaps with what's worn in that place

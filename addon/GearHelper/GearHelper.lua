@@ -794,7 +794,8 @@ local HELP = table.concat({
 	"Wear abilities: you get the linked gear too.",
 	"Wear gear: gear only.",
 	"Update: saves what you have now over that set.",
-	"Backups: your sets from the last 28 hours.",
+	"Backups: all your sets, saved hourly if changed,",
+	"and before Update or Delete. Kept 28 hours.",
 	"",
 	"Upgrades tab: better gear in your bags.",
 }, "\n")

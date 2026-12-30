@@ -29,8 +29,8 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
   3. Link them: click the dot beside the abilities, then the dot beside the gear. The same two again unlinks.
 
   Wearing abilities puts on the linked gear too, and so does switching to their Action Set yourself.
-  Wearing gear changes only gear. **Update** saves what you have now over a set. **Backups** brings back your
-  sets from the last 28 hours. For a macro: `/gearhelper wear` and the set's name.
+  Wearing gear changes only gear. **Update** saves what you have now over a set. **Backups** holds copies of all your
+  sets, made hourly if changed and before Update or Delete, for 28 hours. For a macro: `/gearhelper wear` and the set's name.
 - `/gearhelper quiet` turns the chat lines about better items off or on.
 - `/gearhelper debug` copies your gear's numbers, to report a problem.
 

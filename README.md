@@ -23,11 +23,14 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
 
 - `/gearhelper` opens the window.
 - **Button:** open the game menu (bottom left) and pin **Gear Helper** to your bar.
-- **Sets:** the **Sets** tab keeps abilities and gear apart, up to 12 of each. **+ New...** saves what you have
-  now under a name. Click the dot beside an ability set, then the dot beside a gear set, to draw a line between them:
-  wearing those abilities puts that gear on too, and so does switching to their Action Set yourself. Wearing a gear set changes only gear.
-  **Backups** (top left of that tab) keeps your sets as
-  they were, each hour and before anything is replaced or deleted, for 28 hours. For a macro: `/gearhelper wear` and the set's name.
+- **Sets:** on the **Sets** tab, abilities and gear are saved apart, up to 12 of each.
+  1. Wear your gear, press **+ New...** under Gear.
+  2. Set up your Action Set, press **+ New...** under Abilities.
+  3. Link them: click the dot beside the abilities, then the dot beside the gear. The same two again unlinks.
+
+  Wearing abilities puts on the linked gear too, and so does switching to their Action Set yourself.
+  Wearing gear changes only gear. **Update** saves what you have now over a set. **Backups** brings back your
+  sets from the last 28 hours. For a macro: `/gearhelper wear` and the set's name.
 - `/gearhelper quiet` turns the chat lines about better items off or on.
 - `/gearhelper debug` copies your gear's numbers, to report a problem.
 

@@ -787,15 +787,18 @@ local SET_CONTROLS = {
 local KINDS = { "abilities", "gear" }
 local UNLINKED = "ff4a6a70"   -- a dot with no line
 local HELP = table.concat({
-	"Upgrades: better gear in your bags.",
-	"New abilities: saves your Action Set and its points. New gear: saves what you're wearing.",
-	"Link them: click the dot beside abilities, then the dot beside gear. The same two again unlinks.",
-	"Wear abilities: loads them and puts that gear on. Wear gear: gear only.",
-	"Update: saves what you have now over the picked one.",
-	"Switching Action Set by hand changes gear only.",
-	"Backups: your saved sets as they were, each hour, for 28 hours.",
-}, "\n\n")
-local HELP_HEIGHT = 390
+	"1. Wear your gear, press + New under Gear.",
+	"2. Set up your Action Set, press + New under Abilities.",
+	"3. Link them: click an ability dot, then a gear dot.",
+	"",
+	"Wear abilities: you get the linked gear too.",
+	"Wear gear: gear only.",
+	"Update: saves what you have now over that set.",
+	"Backups: your sets from the last 28 hours.",
+	"",
+	"Upgrades tab: better gear in your bags.",
+}, "\n")
+local HELP_HEIGHT = 300
 local BACKUP_EVERY, BACKUP_KEEP = 3600, 28 * 3600
 local BACKUP_EXTRA = 8                     -- copies taken just before something was overwritten or deleted
 local BACKUP_DOWN, BACKUP_WIDTH = 12, 224  -- the list of them: rows in a column, and a column's width

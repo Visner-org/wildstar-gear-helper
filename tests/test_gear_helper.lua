@@ -564,6 +564,9 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 	choose("gear", "new") name("  ") eq(addon.nameWnd:FindChild("Words").text, "Type a name first.")
 	name("Tank gear") eq(status(), "Saved Tank gear: 2 pieces.") eq(row("gear", 1).text, "Tank gear") assert(row("gear", 1).checked)
 	eq(part("WearGear").shown, true) eq(part("WearAbilities").shown, false)
+	local heads = {}
+	for _, r in ipairs(rows()) do if r.node.Name == "GearHelperHeading" then heads[#heads + 1] = r:FindChild("Heading").text end end
+	eq(table.concat(heads, ", "), "Abilities  0/12, Gear  1/12")
 	choose("abilities", "new") name("Dungeon") eq(status(), "Saved Dungeon: 3 abilities.")
 	eq(row("abilities", 1).text, "Dungeon  (AS 1)") eq(lines(), "") eq(dot("abilities", 1):FindChild("Mark").color, "ff4a6a70")
 

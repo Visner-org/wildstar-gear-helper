@@ -790,14 +790,17 @@ local HELP = table.concat({
 	"1. Wear your gear, press + New under Gear.",
 	"2. Set up your Action Set, press + New under Abilities.",
 	"3. Link them: click an ability dot, then a gear dot.",
-	"Up to 12 of each.",
+	"The same two dots again unlinks. Up to 12 of each.",
 	"",
 	"Wear abilities: you get the linked gear too.",
 	"Wear gear: gear only.",
+	"Switching Action Set yourself puts its gear on.",
+	"Wear abilities replaces that Action Set: save it first.",
 	"Update: saves what you have now over that set.",
 	"Backups: all your sets, saved hourly if changed,",
 	"and before Update or Delete. Kept 28 hours.",
 	"",
+	"Macro: /gearhelper wear and the set's name.",
 	"Upgrades tab: better gear in your bags.",
 }, "\n")
 local HELP_HEIGHT = 300
@@ -1581,8 +1584,8 @@ function GearHelper:DrawSets(list)
 			local right = abilities and NAME_WIDTH or GEAR_RIGHT
 			local heading = self:Load("GearHelperHeading", list)
 			heading:SetAnchorOffsets(left, 0, right - GEAR_RIGHT, HEADING)
-			heading:FindChild("Heading"):SetText(proper(kind))
 			local count = group and #group.list or 0
+			heading:FindChild("Heading"):SetText(proper(kind) .. "  " .. count .. "/" .. MAX_SETS)
 			for i = 1, math.min(count + 1, MAX_SETS) do
 				local other, top = group and group.list[i], HEADING + (i - 1) * SET_ROW
 				local row = self:Load("GearHelperSetRow", list)

@@ -792,8 +792,12 @@ local HELP = table.concat({
 	"Wear abilities: loads them and puts that gear on. Wear gear: gear only.",
 	"Update: saves what you have now over the picked one.",
 	"Switching Action Set by hand changes gear only.",
+	"Backups: your saved sets as they were, each hour, for 28 hours.",
 }, "\n\n")
-local HELP_HEIGHT = 340
+local HELP_HEIGHT = 390
+local BACKUP_EVERY, BACKUP_KEEP = 3600, 28 * 3600
+local BACKUP_EXTRA = 8                     -- copies taken just before something was overwritten or deleted
+local BACKUP_DOWN, BACKUP_WIDTH = 12, 224  -- the list of them: rows in a column, and a column's width
 
 local function place(node, l, t, r, b, left, top, right, bottom)
 	node.LAnchorPoint, node.TAnchorPoint, node.RAnchorPoint, node.BAnchorPoint = l, t, r, b
@@ -853,6 +857,8 @@ local function forms()
 			place(framed(words({ Name = "Title", Font = "CRB_HeaderSmall", TextColor = "UI_TextHoloTitle", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 42, -EDGE, 68),
 			tab_button("Tab1", -150), tab_button("Tab2", 0),
 			place(button({ Name = "Help", Base = SET_BUTTON, Text = "?", event("ButtonSignal", "OnHelp") }), 1, 0, 1, 0, -76, 40, -44, 70),
+			place(button({ Name = "Backups", Base = SET_BUTTON, Text = "Backups", event("ButtonSignal", "OnBackups") }),
+				0, 0, 0, 0, 44, 40, 140, 70),
 			place(button({ Name = "Role", Base = SET_BUTTON, event("ButtonSignal", "OnRole") }), 0.5, 0, 0.5, 0, -110, 112, 110, 148),
 			place(framed(words({ Name = "HelpText", Font = "CRB_InterfaceLarge", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 116, -EDGE, 116 + HELP_HEIGHT),
 			place({ __XmlNode = "Control", Name = "Rows", Class = "Window", BGColor = "white", RelativeToClient = 0, NoClip = 1 },
@@ -897,6 +903,11 @@ local function forms()
 			node.__XmlNode = "Form"
 			return node
 		end)(), 0, 0, 0, 0, 0, 0, DOT, DOT),
+		place((function()
+			local node = button({ Name = "GearHelperBackupRow", Base = SET_BUTTON, event("ButtonSignal", "OnBackup") })
+			node.__XmlNode = "Form"
+			return node
+		end)(), 0, 0, 0, 0, 0, 0, BACKUP_WIDTH, SET_ROW),
 		place(window({ Name = "GearHelperName",
 			-- The frame alone lets the window behind show through. Everything is inside the background, so it's on top.
 			place({ __XmlNode = "Control", Name = "Back", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteFill",
@@ -945,7 +956,7 @@ function GearHelper:Open()
 	if loaded then
 		self:Refresh()
 	else
-		for _, name in ipairs({ "Role", "Tab1", "Tab2", "Help", "HelpText", "WearAbilities", "UpdateAbilities", "DeleteAbilities",
+		for _, name in ipairs({ "Role", "Backups", "Tab1", "Tab2", "Help", "HelpText", "WearAbilities", "UpdateAbilities", "DeleteAbilities",
 				"WearGear", "UpdateGear", "DeleteGear" }) do
 			call(call(self.wnd, "FindChild", name), "Show", false)
 		end
@@ -1023,7 +1034,7 @@ function GearHelper:Refresh()
 	if call(self.wnd, "IsValid") == false or call(self.wnd, "IsShown") == false then return self:OnClose() end
 	local function part(name) return call(self.wnd, "FindChild", name) end
 	local tab = self.tab or "upgrades"
-	self:Text("Title", tab == "help" and "Gear Helper" or tab == "sets" and "Your sets"
+	self:Text("Title", tab == "help" and "Gear Helper" or tab == "sets" and "Your sets" or tab == "backups" and "Backups"
 		or "Best gear for " .. doing(self.me.role))
 	self.drawing = true   -- in case SetCheck counts as a click
 	pcall(function()
@@ -1036,6 +1047,8 @@ function GearHelper:Refresh()
 		end
 	end)
 	call(part("Help"), "Show", true)
+	call(part("Backups"), "Show", tab == "sets" or tab == "backups")
+	self:Text("Backups", tab == "backups" and "Back" or "Backups")
 	if tab == "upgrades" then
 		pcall(self.DrawRole, self)
 	else
@@ -1046,9 +1059,9 @@ function GearHelper:Refresh()
 		if self.statusId and worn.id == self.statusId then self:Status("") end
 	end
 
-	local bottom = tab == "sets" and SETS_BOTTOM or BOTTOM
+	local bottom = (tab == "sets" or tab == "backups") and SETS_BOTTOM or BOTTOM
 	local top_edge = tab == "upgrades" and TOP or 116
-	local width = (tab == "sets" or tab == "help" and self.before == "sets") and SETS_WIDTH or WIDTH
+	local width = (tab == "sets" or tab == "backups" or tab == "help" and self.before ~= "upgrades") and SETS_WIDTH or WIDTH
 	local list = part("Rows")
 	call(list, "DestroyChildren")
 	call(list, "DestroyAllPixies")
@@ -1069,6 +1082,8 @@ function GearHelper:Refresh()
 		height = HELP_HEIGHT
 	elseif tab == "sets" then
 		height = self:DrawSets(list)
+	elseif tab == "backups" then
+		height = self:DrawBackups(list)
 	else
 		local picks = sorted(self.best)
 		local shown = math.min(#picks, MAX_ROWS)
@@ -1320,6 +1335,7 @@ function GearHelper:SaveSet(kind, name)
 		if not what or not current_spec() then return self:Report("No abilities on your bar to save.") end
 		has = #what .. (#what == 1 and " ability" or " abilities")
 	end
+	self:Backup(not fresh)
 	if fresh then
 		group = group or { picked = 1, list = {} }
 		set = { name = name or proper(kind) }
@@ -1340,6 +1356,7 @@ end
 function GearHelper:DeleteSet(kind)
 	local set, group = self:Picked(kind)
 	if not set then return end
+	self:Backup(true)
 	for i, other in ipairs(group.list) do
 		if other == set then table.remove(group.list, i) break end
 	end
@@ -1621,9 +1638,112 @@ function GearHelper:OnDot(_, control)
 	local build = self.linking
 	if not build then return self:Status("Click the dot beside abilities first.") end
 	self.linking = nil
+	self:Backup()
 	build.gear = build.gear ~= set.name and set.name or nil
 	self:Refresh()
 	self:Status(build.gear and build.name .. " goes with " .. build.gear .. "." or build.name .. " leaves your gear alone.")
+end
+
+-- Backups ----------------------------------------------------------------------------------------
+
+local function copy(value)
+	if type(value) ~= "table" then return value end
+	local out = {}
+	for k, v in pairs(value) do out[k] = copy(v) end
+	return out
+end
+
+-- What's saved, as text, to tell two copies apart. Which row was clicked or worn last doesn't count.
+local function print_of(value)
+	if type(value) ~= "table" then return tostring(value) end
+	local keys = {}
+	for k in pairs(value) do
+		if k ~= "picked" and k ~= "last" then keys[#keys + 1] = k end
+	end
+	table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+	for i, k in ipairs(keys) do keys[i] = tostring(k) .. "=" .. print_of(value[k]) end
+	return "{" .. table.concat(keys, ",") .. "}"
+end
+
+local function when(at) return (os.date("%a %I:%M %p", at):gsub(" 0", " ")) end
+
+local function count(sets, kind) return sets[kind] and #sets[kind].list or 0 end
+
+-- Old ones go after 28 hours. The newest always stays, however long you were away.
+function GearHelper:Prune()
+	local now, extra = os.time(), 0
+	for i = #self.backups, 1, -1 do
+		local one = self.backups[i]
+		if one.extra then extra = extra + 1 end
+		if i < #self.backups and (now - one.at > BACKUP_KEEP or one.extra and extra > BACKUP_EXTRA) then
+			table.remove(self.backups, i)
+		end
+	end
+end
+
+-- A copy of the sets, if they changed: at most one an hour, or right now before something is overwritten (now).
+function GearHelper:Backup(now)
+	self:Prune()
+	if count(self.sets, "abilities") + count(self.sets, "gear") == 0 then return end
+	local time, newest = os.time(), self.backups[#self.backups]
+	if newest and print_of(newest.sets) == print_of(self.sets) then return end
+	if not now then
+		for i = #self.backups, 1, -1 do
+			if not self.backups[i].extra then
+				if time - self.backups[i].at < BACKUP_EVERY then return end
+				break
+			end
+		end
+	end
+	self.backups[#self.backups + 1] = { at = time, sets = copy(self.sets), extra = now or nil }
+	self:Prune()
+end
+
+function GearHelper:OnBackupTimer()
+	self:Backup()
+	self.backupTimer = after(300, "OnBackupTimer", self)   -- looks often, copies at most hourly
+end
+
+-- Newest first, down and then across.
+function GearHelper:DrawBackups(list)
+	self:Backup()
+	local total = #self.backups
+	for n = 1, math.min(total, BACKUP_DOWN * 3) do
+		local i = total - n + 1
+		local one = self.backups[i]
+		local across, down = math.floor((n - 1) / BACKUP_DOWN), (n - 1) % BACKUP_DOWN
+		local row = self:Load("GearHelperBackupRow", list)
+		row:SetAnchorOffsets(across * (BACKUP_WIDTH + 2), down * SET_ROW, across * (BACKUP_WIDTH + 2) + BACKUP_WIDTH, (down + 1) * SET_ROW)
+		row:SetText(when(one.at) .. "   " .. count(one.sets, "abilities") .. " + " .. count(one.sets, "gear"))
+		row:SetData(i)
+	end
+	if not self.statusId and not self.sure then
+		self:Status(total == 0 and "No backups yet. Save a set first." or "Abilities + gear sets in each. Press one to bring it back.")
+	end
+	return math.max(math.min(total, BACKUP_DOWN), 1) * SET_ROW
+end
+
+function GearHelper:OnBackups()
+	self:ShowTab(self.tab == "backups" and "sets" or "backups")
+end
+
+-- Asks first, and keeps a copy of what you have now, so it can be undone from the same list.
+function GearHelper:OnBackup(_, control)
+	local one = self.backups[call(control, "GetData") or 0]
+	if not one then return end
+	if self.sure ~= one then
+		self.sure = one
+		local names = {}
+		for _, kind in ipairs(KINDS) do
+			for _, set in ipairs(one.sets[kind] and one.sets[kind].list or {}) do names[#names + 1] = set.name end
+		end
+		return self:Status("Press again to bring back: " .. table.concat(names, ", "))
+	end
+	self.sure = nil
+	self:Backup(true)
+	self.sets, self.linking = copy(one.sets), nil
+	self:ShowTab("sets")
+	self:Status("Your sets are back as they were " .. when(one.at) .. ".")
 end
 
 function GearHelper:OpenName(kind)
@@ -1970,7 +2090,7 @@ end
 --------------------------------------------------------------------------------------------------
 
 function GearHelper:new()
-	return setmetatable({ sets = {}, known = {}, fixed = {}, tries = 0, hooks = 0, tips = { calls = 0, lines = 0 }, quiet = false }, self)
+	return setmetatable({ sets = {}, backups = {}, known = {}, fixed = {}, tries = 0, hooks = 0, tips = { calls = 0, lines = 0 }, quiet = false }, self)
 end
 
 function GearHelper:OnLoad()
@@ -1998,6 +2118,7 @@ function GearHelper:OnLoad()
 	self:OnMenu()
 	self:OnHookTooltips()
 	self:Schedule(3)
+	self.backupTimer = after(10, "OnBackupTimer", self)
 end
 
 -- A line in the game's menu at the bottom left, which can be pinned to the bar. Said on loading too, as the menu
@@ -2057,10 +2178,32 @@ local function read_skills(saved)
 	return skills
 end
 
+-- The two lists, as saved.
+local function read_sets(sets)
+	local out = {}
+	for _, kind in ipairs(KINDS) do
+		local saved = type(sets[kind]) == "table" and sets[kind] or {}
+		local group = { picked = tonumber(saved.picked) or 1, list = {} }
+		for _, set in each(saved.list) do
+			if type(set) == "table" and set.name then
+				local items, skills = read_items(set.items), read_skills(set.skills)
+				if kind == "gear" and #items > 0 then
+					group.list[#group.list + 1] = { name = tostring(set.name), items = items }
+				elseif kind == "abilities" and #skills > 0 then
+					group.list[#group.list + 1] = { name = tostring(set.name), spec = tonumber(set.spec), skills = skills,
+						gear = set.gear and tostring(set.gear) or nil, last = set.last and true or nil }
+				end
+			end
+		end
+		if #group.list > 0 then out[kind] = group end
+	end
+	return out
+end
+
 function GearHelper:OnSave(level)
 	if level ~= nil and level == game("GameLib", "CodeEnumAddonSaveLevel", "Account") then return { told = self.told } end
 	if level == nil or level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") then return nil end
-	return { version = 2, role = self.role, quiet = self.quiet, sets = self.sets }
+	return { version = 2, role = self.role, quiet = self.quiet, sets = self.sets, backups = self.backups }
 end
 
 function GearHelper:OnRestore(level, data)
@@ -2069,25 +2212,16 @@ function GearHelper:OnRestore(level, data)
 	if level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") then return end
 	if type(data.role) == "string" then self.role = data.role end
 	self.quiet = data.quiet == true
-	self.sets = {}
+	self.sets, self.backups = {}, {}
 	local sets = type(data.sets) == "table" and data.sets or {}
-	if data.version == 2 then
-		for _, kind in ipairs(KINDS) do
-			local saved = type(sets[kind]) == "table" and sets[kind] or {}
-			local group = { picked = tonumber(saved.picked) or 1, list = {} }
-			for _, set in each(saved.list) do
-				if type(set) == "table" and set.name then
-					local items, skills = read_items(set.items), read_skills(set.skills)
-					if kind == "gear" and #items > 0 then
-						group.list[#group.list + 1] = { name = tostring(set.name), items = items }
-					elseif kind == "abilities" and #skills > 0 then
-						group.list[#group.list + 1] = { name = tostring(set.name), spec = tonumber(set.spec), skills = skills,
-							gear = set.gear and tostring(set.gear) or nil, last = set.last and true or nil }
-					end
-				end
-			end
-			if #group.list > 0 then self.sets[kind] = group end
+	for _, one in each(data.backups) do
+		if type(one) == "table" and tonumber(one.at) and type(one.sets) == "table" then
+			self.backups[#self.backups + 1] = { at = tonumber(one.at), sets = read_sets(one.sets), extra = one.extra and true or nil }
 		end
+	end
+	table.sort(self.backups, function(a, b) return a.at < b.at end)
+	if data.version == 2 then
+		self.sets = read_sets(sets)
 		return
 	end
 	-- Before the two lists: sets under each role, gear and abilities in one (and before that, one unnamed set of gear).

@@ -162,7 +162,7 @@ end
 -- Timers set, without the one that keeps an eye on the tooltip function.
 local function waiting()
 	local n = 0
-	for _, timer in ipairs(timers) do if timer.method ~= "OnHookTooltips" then n = n + 1 end end
+	for _, timer in ipairs(timers) do if timer.method ~= "OnHookTooltips" and timer.method ~= "OnBackupTimer" then n = n + 1 end end
 	return n
 end
 local function start(untold) dofile(FILE) addon:OnLoad() addon.told = not untold tick() end
@@ -632,6 +632,42 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 	addon:OnHelp() eq(part("Title").text, "Your sets")
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear nope") has(chat[1], 'nothing saved as "nope"')
 	me.spec = 1 fire("slash", "gearhelper", "wear tank gear") has(chat[2], "Tank gear")
+end)
+
+test("backups: hourly and before anything is lost, for 28 hours", function()
+	new_game()
+	local clock, real = 1000000, os.time
+	os.time = function() return clock end
+	wear(item("A Hat", "Head", { [AP] = 1 })) start() gear()
+	local function part(name) return addon.wnd:FindChild(name) end
+	local function sets_tab() addon:OnTab(part("Tab2"), part("Tab2")) end
+	local function press(n) local r = rows()[n] addon:OnBackup(r, r) end
+	addon:OnBackupTimer() eq(#addon.backups, 0)   -- nothing saved, nothing to copy
+	sets_tab() eq(part("Backups").shown, true)
+	addon:SaveSet("gear", "One") addon:OnBackupTimer() eq(#addon.backups, 1)
+	clock = clock + 60 addon:SaveSet("gear", "Two") addon:OnBackupTimer() eq(#addon.backups, 1)   -- once an hour
+	clock = clock + 3600 addon:OnBackupTimer() eq(#addon.backups, 2)
+	clock = clock + 3600 addon:OnBackupTimer() eq(#addon.backups, 2)   -- nothing changed
+	-- Deleting takes a copy first, however fresh the last one.
+	addon:SaveSet("gear", "Three") local had = #addon.backups
+	addon:DeleteSet("gear") eq(#addon.backups, had + 1) eq(#addon.sets.gear.list, 2)
+	addon:DeleteSet("gear") addon:DeleteSet("gear") eq(addon.sets.gear, nil)
+	-- Brought back from the list, asked first.
+	addon:OnBackups() eq(part("Title").text, "Backups") eq(part("Backups").text, "Back") eq(part("WearGear").shown, false)
+	local n = #addon.backups
+	has(rows()[1].text, "0 + 1") eq(#rows(), n)
+	local three
+	for i = 1, #rows() do if rows()[i].text:find("0 + 3", 1, true) then three = i end end
+	press(three) has(status(), "Press again to bring back: One, Two, Three") eq(addon.sets.gear, nil)
+	press(three) eq(#addon.sets.gear.list, 3) eq(part("Title").text, "Your sets") has(status(), "back as they were")
+	-- Kept with the character.
+	local saved = addon:OnSave(3)
+	addon.backups, addon.sets = {}, {} addon:OnRestore(3, saved) eq(#addon.backups, #saved.backups) eq(#addon.sets.gear.list, 3)
+	-- Gone after 28 hours, but never the newest.
+	clock = clock + 29 * 3600 addon:Prune() eq(#addon.backups, 1)
+	for i = 1, 40 do clock = clock + 3600 addon:SaveSet("gear", "x") addon:DeleteSet("gear") addon:OnBackupTimer() end
+	assert(#addon.backups <= 37, #addon.backups)
+	os.time = real
 end)
 
 test("sets from before the two lists are carried over", function()

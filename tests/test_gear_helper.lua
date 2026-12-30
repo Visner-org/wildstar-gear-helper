@@ -553,7 +553,7 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	wear(hat2, gloves2) carry(hat, gloves)
 	me.bar, me.tiers = { 13, 0, 0, 0, 0, 0, 0, 0, 90, 500 }, { [11] = 1, [12] = 1, [13] = 4 }
 	choose(2) name("dungeon") eq(addon.nameWnd:FindChild("Words").text, "There's already a set with that name.")
-	name("PvP") assert(rows()[2].checked and not rows()[1].checked)
+	me.spec = 2 name("PvP") me.spec = 1 assert(rows()[2].checked and not rows()[1].checked)
 	equip = function(n)
 		local new = bags[n] local old = worn[new.slot]
 		worn[new.slot], bags[n], new.place, old.place = new, old, new.slot, 256 + n - 1
@@ -566,10 +566,10 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	addon:OnWearSet() eq(status(), "One at a time.")
 	tick() tick() tick()
 	eq(worn[SLOT.Head], hat) eq(worn[SLOT.Hands], gloves) eq(status(), "Wearing Dungeon.")
-	me.refuse = true choose(2) addon:OnWearSet() tick() tick() tick()
+	me.refuse, me.bar = true, { 12, 0, 0, 0, 0, 0, 0, 0, 90, 500 } choose(1) addon:OnWearSet() tick() tick() tick()
 	has(status(), "The game didn't take the abilities.") me.refuse = false
 	-- A piece that's gone is named, the rest still goes on.
-	choose(1) wear(hat2, gloves2) carry(gloves)
+	me.bar = { 11, 12, 0, 0, 0, 0, 0, 0, 90, 500 } choose(1) wear(hat2, gloves2) carry(gloves)
 	addon:OnWearSet() tick() tick() tick() eq(status(), "Couldn't put on: Tank Hat") eq(worn[SLOT.Hands], gloves)
 	-- An upgrade put on from the window joins the sets that had the old piece.
 	wear(hat, gloves) local better = item("Better Hat", "Head", { [AP] = 500 }) carry(better)
@@ -592,6 +592,12 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	eq(worn[SLOT.Head], better)
 	fire("SpecChanged", 2, 0) tick() tick() tick() tick() eq(worn[SLOT.Head], hat2) eq(me.bar[1], 13) eq(status(), "Wearing PvP.")
 	fire("SpecChanged", 2, 3) eq(status(), "The game didn't switch the Action Set. Try again in a moment.")
+	-- Abilities never go onto another Action Set than the one they were saved from.
+	me.spec = 2 me.bar = { 11, 0, 0, 0, 0, 0, 0, 0, 90, 500 }
+	local set = addon.sets.questing.list[1] set.spec = nil for _, other in ipairs(addon.sets.questing.list) do if other ~= set then other.spec = nil end end
+	wear(hat2, gloves2) carry(better, gloves) addon.sets.questing.picked = 1 addon:Refresh() addon:OnWearSet() tick() tick() tick() tick()
+	eq(me.bar[1], 11) eq(status(), "Wearing Dungeon. Abilities left alone: they're from Action Set 1.")
+	addon.sets.questing.list[1].spec, addon.sets.questing.list[2].spec = 1, 2
 	-- Saved with the character, and read back.
 	local saved = addon:OnSave(3)
 	addon.sets = {} addon:OnRestore(3, saved) eq(#addon.sets.questing.list, 2) eq(addon.sets.questing.list[2].spec, 2)

@@ -1284,6 +1284,7 @@ function GearHelper:SaveSet(role, name)
 		group.picked, self.sets[role] = #group.list, group
 	end
 	set.items, set.skills = items, skills_now()
+	set.from = set.skills and current_spec() or nil
 	self.sure = nil
 	self:Refresh()
 	local skills = set.skills and ", " .. #set.skills .. (#set.skills == 1 and " ability" or " abilities") or ""
@@ -1321,8 +1322,14 @@ function GearHelper:WearSet(role, set, gearOnly)
 	if not game("GameLib", "EquipBagItem") or not game("GameLib", "GetBagItem") then
 		return self:Report("The game won't let add-ons put gear on.")
 	end
-	local skills = not gearOnly and set.skills and load_skills(set.skills) or "same"
+	-- Abilities go back only on the Action Set they were saved from: anywhere else would write over another build.
+	local mine = set.skills and set.from ~= nil and set.from == current_spec()
+	local skills = not gearOnly and mine and load_skills(set.skills) or "same"
 	local problem = skills == "failed" and "The game didn't take the abilities." or nil
+	if not gearOnly and set.skills and not mine then
+		problem = set.from and "Abilities left alone: they're from Action Set " .. set.from .. "."
+			or "Abilities left alone: press Update to save them again."
+	end
 	self.swap = { set = set.name, todo = {}, done = 0, missed = {}, problem = problem }
 	for _, piece in ipairs(set.items) do
 		local worn = self.worn[piece.slot]
@@ -1330,7 +1337,7 @@ function GearHelper:WearSet(role, set, gearOnly)
 	end
 	if #self.swap.todo == 0 then
 		self.swap = nil
-		return self:Report(problem or (skills == "changed" and "Wearing " or "You're already wearing ") .. set.name .. ".")
+		return self:Report((skills == "changed" and "Wearing " or "You're already wearing ") .. set.name .. "." .. (problem and " " .. problem or ""))
 	end
 	self:Report("Putting on " .. set.name .. "...")
 	self:NextPiece()
@@ -1415,16 +1422,19 @@ end
 function GearHelper:LinkSet(role)
 	local set, spec = self:Picked(role), current_spec()
 	if not set or not spec then return end
-	local untie = set.spec == spec
+	local untie, lost = set.spec == spec, nil
 	for _, group in pairs(self.sets) do
 		for _, other in ipairs(group.list) do
-			if other.spec == spec then other.spec = nil end
+			if other.spec == spec then
+				other.spec = nil
+				if other ~= set then lost = other.name end
+			end
 		end
 	end
 	set.spec = not untie and spec or nil
 	self:Refresh()
 	self:Report(untie and set.name .. " no longer goes with Action Set " .. spec .. "."
-		or set.name .. " and Action Set " .. spec .. " now switch together.")
+		or set.name .. " and Action Set " .. spec .. " now switch together." .. (lost and " " .. lost .. " no longer does." or ""))
 end
 
 function GearHelper:OnSpecChanged(_, problem)
@@ -1941,7 +1951,7 @@ function GearHelper:OnRestore(level, data)
 					end
 				end
 				if #items > 0 then
-					group.list[#group.list + 1] = { name = tostring(set.name), spec = tonumber(set.spec), items = items,
+					group.list[#group.list + 1] = { name = tostring(set.name), spec = tonumber(set.spec), from = tonumber(set.from), items = items,
 						skills = #skills > 0 and skills or nil }
 				end
 			end

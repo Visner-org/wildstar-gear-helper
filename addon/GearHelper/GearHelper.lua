@@ -862,6 +862,9 @@ local function forms()
 			return node
 		end)(), 0, 0, 1, 0, 0, 0, 0, 36),
 		place(window({ Name = "GearHelperName",
+			-- First, so it lies under the rest: the frame alone lets the window behind show through.
+			place({ __XmlNode = "Control", Name = "Back", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteFill",
+				BGColor = "ff0c262c", RelativeToClient = 0, NoClip = 1, IgnoreMouse = 1 }, 0, 0, 1, 1, 26, 30, -26, -26),
 			place(framed(words({ Name = "Words", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 48, -EDGE, 96),
 			place({ __XmlNode = "Control", Name = "Input", Class = "EditBox", Font = "CRB_InterfaceLarge", Text = "",
 				Template = "Holo_InputBox", UseTemplateBG = 1, Border = 1, TextColor = "UI_TextHoloBodyHighlight", BGColor = "white",

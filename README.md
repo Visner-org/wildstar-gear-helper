@@ -24,7 +24,7 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
 - `/gearhelper` opens the window.
 - **Button:** open the game menu (bottom left) and pin **Gear Helper** to your bar.
 - **Gear sets:** each role button has its own list. **New set...** saves what you're wearing under a name, and
-  **Wear** puts a picked set back on. A set can also go on by itself when you switch to one of your Action Sets.
+  **Wear** puts a picked set back on. A set can also be linked to one of your Action Sets: switching either one switches the other.
   For a macro: `/gearhelper wear tank` wears the set picked there.
 - `/gearhelper quiet` turns the chat lines about better items off or on.
 - `/gearhelper debug` copies your gear's numbers, to report a problem.

@@ -134,7 +134,8 @@ local function new_game(class, level)
 	DialogSys = { DialogState_QuestComplete = 9 }
 	Tooltip = {}
 	me.spec = 1
-	AbilityBook = { GetCurrentSpec = function() return me.spec end }
+	AbilityBook = { CodeEnumSpecError = { Ok = 0, InCombat = 3 }, GetCurrentSpec = function() return me.spec end,
+		SetCurrentSpec = function(n) me.spec = n handlers.switched = n end }
 	Print = function() end
 	-- What the add-on must never touch.
 	for _, name in ipairs({ "SellItemToVendor", "DeleteItem", "SalvageItem" }) do GameLib[name] = function() error(name) end end
@@ -569,6 +570,11 @@ test("gear sets: named ones per role, swap back, upgrades follow", function()
 	wear(hat2, gloves2) carry(better, gloves)
 	me.spec = 1 fire("SpecChanged", 1, 0) tick() tick() tick() tick()
 	eq(worn[SLOT.Head], better) eq(part("PickSet").text, "Dungeon  v")
+	-- And the other way: wearing a set switches to its Action Set, then the gear follows.
+	carry(hat2, gloves2) choose(2) addon:OnWearSet() eq(handlers.switched, 2) eq(status(), "Switching to Action Set 2...")
+	eq(worn[SLOT.Head], better)
+	fire("SpecChanged", 2, 0) tick() tick() tick() tick() eq(worn[SLOT.Head], hat2) eq(status(), "Wearing PvP.")
+	fire("SpecChanged", 2, 3) eq(status(), "The game didn't switch the Action Set. Try again in a moment.")
 	-- Saved with the character, and read back.
 	local saved = addon:OnSave(3)
 	addon.sets = {} addon:OnRestore(3, saved) eq(#addon.sets.questing.list, 2) eq(addon.sets.questing.list[2].spec, 2)
@@ -576,7 +582,7 @@ test("gear sets: named ones per role, swap back, upgrades follow", function()
 	addon:OnRestore(3, { sets = { tank = { { slot = SLOT.Head, id = 7, name = "Hat" } } } })
 	eq(addon.sets.tank.list[1].name, "Tank") eq(addon.sets.tank.list[1].items[1].id, 7)
 	-- Delete asks first.
-	addon.sets = {} addon:OnRestore(3, saved) addon:Refresh()
+	addon.sets = {} addon:OnRestore(3, saved) addon.sets.questing.picked = 1 addon:Refresh()
 	addon:OnDeleteSet() eq(part("DeleteSet").text, "Sure?") addon:OnDeleteSet() eq(status(), "Deleted Dungeon.")
 	eq(#addon.sets.questing.list, 1)
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear tank") has(chat[1], "No tank set saved yet.")

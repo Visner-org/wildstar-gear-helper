@@ -1197,6 +1197,13 @@ function GearHelper:WearSet(role, set)
 	if not set then return self:Report("No " .. role .. " set saved yet.") end
 	if in_combat() then return self:Report("You're in a fight. Try again after it.") end
 	if self.wearing or self.swap then return self:Report("One at a time.") end
+	-- The set's Action Set first: the game then says it changed, and the gear goes on from there.
+	local spec = current_spec()
+	if set.spec and spec and set.spec ~= spec and game("AbilityBook", "SetCurrentSpec") then
+		if pcall(function() AbilityBook.SetCurrentSpec(set.spec) end) then
+			return self:Report("Switching to Action Set " .. set.spec .. "...")
+		end
+	end
 	if not game("GameLib", "EquipBagItem") or not game("GameLib", "GetBagItem") then
 		return self:Report("The game won't let add-ons put gear on.")
 	end
@@ -1300,10 +1307,14 @@ function GearHelper:LinkSet(role)
 	set.spec = not untie and spec or nil
 	self:Refresh()
 	self:Report(untie and set.name .. " no longer goes with Action Set " .. spec .. "."
-		or set.name .. " goes on when you switch to Action Set " .. spec .. ".")
+		or set.name .. " and Action Set " .. spec .. " now switch together.")
 end
 
-function GearHelper:OnSpecChanged()
+function GearHelper:OnSpecChanged(_, problem)
+	local fine = game("AbilityBook", "CodeEnumSpecError", "Ok")
+	if problem ~= nil and fine ~= nil and problem ~= fine then
+		return self:Report("The game didn't switch the Action Set. Try again in a moment.")
+	end
 	-- The game needs a moment after the switch.
 	self.specTimer = after(1, "OnSpecSwap", self)
 end
@@ -1582,7 +1593,7 @@ local NEEDED = { { "GameLib", "GetBagItem" }, { "GameLib", "EquipBagItem" }, { "
 	{ "GameLib", "GetCurrentClassInnateAbilityIndex" }, { "Item", "GetDetailedInfo" }, { "Item", "GetDataFromId" },
 	{ "Unit", "CodeEnumProperties" }, { "ApolloTimer", "Create" }, { "Tooltip", "GetItemTooltipForm" },
 	{ "DialogSys", "DialogState_QuestComplete" }, { "Quest", "Quest2RewardType_Item" },
-	{ "AbilityBook", "GetCurrentSpec" },
+	{ "AbilityBook", "GetCurrentSpec" }, { "AbilityBook", "SetCurrentSpec" },
 	{ "QuestLib", "GetAllEpisodes" }, { "GameLib", "GetCurrentZoneId" }, { "GameLib", "IsZoneInZone" },
 	{ "Unit", "CodeEnumFaction" }, { "Apollo", "GetString" } }
 

@@ -773,7 +773,7 @@ end
 local ROW, TOP, BOTTOM, EDGE = 58, 156, 146, 48
 local SETS_BOTTOM, SET_ROW = 190, 34   -- the sets tab has its buttons below
 local HEADING = 34
-local WIDTH, SETS_WIDTH = 600, 772
+local WIDTH = 772         -- the same on every tab
 -- The sets tab, from the list's left edge: abilities (name, then a dot), room for the lines, gear (a dot, then name).
 local NAME_WIDTH, DOT, GEAR_LEFT, GEAR_RIGHT = 232, 24, 412, 676
 local ABILITY_DOT = NAME_WIDTH + 6
@@ -786,7 +786,8 @@ local SET_CONTROLS = {
 }
 local KINDS = { "abilities", "gear" }
 local UNLINKED = "ff4a6a70"   -- a dot with no line
-local HELP = table.concat({
+-- One line each, so they can be set apart. "": a new group. A leading "+": the rest of the line above.
+local HELP = {
 	"1. Wear your gear, press + New under Gear.",
 	"2. Set up your Action Set, press + New under Abilities.",
 	"3. Link them: click an ability dot, then a gear dot.",
@@ -798,12 +799,12 @@ local HELP = table.concat({
 	"Wear abilities replaces that Action Set: save it first.",
 	"Update: saves what you have now over that set.",
 	"Backups: all your sets, saved hourly if changed,",
-	"and before Update or Delete. Kept 28 hours.",
+	"+and before Update or Delete. Kept 28 hours.",
 	"",
 	"Macro: /gearhelper wear and the set's name.",
 	"Upgrades tab: better gear in your bags.",
-}, "\n")
-local HELP_HEIGHT = 300
+}
+local HELP_LINE, HELP_STEP, HELP_GAP, HELP_HEIGHT = 18, 22, 9, 300
 local BACKUP_EVERY, BACKUP_KEEP = 3600, 28 * 3600
 local BACKUP_EXTRA = 8                     -- copies taken just before something was overwritten or deleted
 local BACKUP_DOWN, BACKUP_WIDTH = 12, 224  -- the list of them: rows in a column, and a column's width
@@ -869,7 +870,6 @@ local function forms()
 			place(button({ Name = "Backups", Base = SET_BUTTON, Text = "Backups", event("ButtonSignal", "OnBackups") }),
 				0, 0, 0, 0, 44, 40, 140, 70),
 			place(button({ Name = "Role", Base = SET_BUTTON, event("ButtonSignal", "OnRole") }), 0.5, 0, 0.5, 0, -110, 112, 110, 148),
-			place(framed(words({ Name = "HelpText", Font = "CRB_InterfaceLarge", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 116, -EDGE, 116 + HELP_HEIGHT),
 			place({ __XmlNode = "Control", Name = "Rows", Class = "Window", BGColor = "white", RelativeToClient = 0, NoClip = 1 },
 				0, 0, 1, 1, EDGE, TOP, -EDGE, -BOTTOM),
 			place(framed(words({ Name = "Empty", DT_CENTER = 1, DT_VCENTER = 1 })), 0, 0, 1, 0, EDGE, TOP, -EDGE, TOP + ROW),
@@ -881,7 +881,7 @@ local function forms()
 			set_button("WearGear", "Wear", "OnWearGear", GEAR_RIGHT - NAME_WIDTH, GEAR_RIGHT - 162),
 			set_button("UpdateGear", "Update", "OnUpdateGear", GEAR_RIGHT - 159, GEAR_RIGHT - 77),
 			set_button("DeleteGear", "Delete", "OnDeleteGear", GEAR_RIGHT - 74, GEAR_RIGHT),
-		}), 0.5, 0.5, 0.5, 0.5, -300, -200, 300, 200),
+		}), 0.5, 0.5, 0.5, 0.5, -WIDTH / 2, -200, WIDTH / 2, 200),
 		place({ __XmlNode = "Form", Name = "GearHelperRow", Class = "Window", BGColor = "white", TextColor = "white", RelativeToClient = 1,
 			place({ __XmlNode = "Control", Name = "Icon", Class = "Window", Picture = 1, BGColor = "white", RelativeToClient = 1,
 				event("GenerateTooltip", "OnRowTooltip") }, 0, 0, 0, 0, 4, 7, 48, 51),
@@ -912,6 +912,9 @@ local function forms()
 			node.__XmlNode = "Form"
 			return node
 		end)(), 0, 0, 0, 0, 0, 0, DOT, DOT),
+		place({ __XmlNode = "Form", Name = "GearHelperLine", Class = "Window", BGColor = "white", TextColor = "white", RelativeToClient = 1,
+			place(words({ Name = "Line", Font = "CRB_InterfaceLarge", DT_CENTER = 1 }), 0, 0, 1, 1, 0, 0, 0, 0),
+		}, 0, 0, 1, 0, 0, 0, 0, HELP_STEP),
 		place((function()
 			local node = button({ Name = "GearHelperBackupRow", Base = SET_BUTTON, event("ButtonSignal", "OnBackup") })
 			node.__XmlNode = "Form"
@@ -965,7 +968,7 @@ function GearHelper:Open()
 	if loaded then
 		self:Refresh()
 	else
-		for _, name in ipairs({ "Role", "Backups", "Tab1", "Tab2", "Help", "HelpText", "WearAbilities", "UpdateAbilities", "DeleteAbilities",
+		for _, name in ipairs({ "Role", "Backups", "Tab1", "Tab2", "Help", "WearAbilities", "UpdateAbilities", "DeleteAbilities",
 				"WearGear", "UpdateGear", "DeleteGear" }) do
 			call(call(self.wnd, "FindChild", name), "Show", false)
 		end
@@ -1070,15 +1073,11 @@ function GearHelper:Refresh()
 
 	local bottom = (tab == "sets" or tab == "backups") and SETS_BOTTOM or BOTTOM
 	local top_edge = tab == "upgrades" and TOP or 116
-	local width = (tab == "sets" or tab == "backups" or tab == "help" and self.before ~= "upgrades") and SETS_WIDTH or WIDTH
 	local list = part("Rows")
 	call(list, "DestroyChildren")
 	call(list, "DestroyAllPixies")
 	call(list, "SetAnchorOffsets", EDGE, top_edge, -EDGE, -bottom)
 	call(part("Status"), "SetAnchorOffsets", EDGE, -bottom, -EDGE, -bottom + 40)
-	call(part("HelpText"), "Show", tab == "help")
-	if tab == "help" then self:Text("HelpText", HELP) end
-	call(list, "Show", tab ~= "help")
 	call(part("Empty"), "Show", tab == "upgrades")
 	if tab ~= "sets" then
 		for _, kind in ipairs(KINDS) do
@@ -1089,6 +1088,7 @@ function GearHelper:Refresh()
 	local height
 	if tab == "help" then
 		height = HELP_HEIGHT
+		pcall(self.DrawHelp, self, list)
 	elseif tab == "sets" then
 		height = self:DrawSets(list)
 	elseif tab == "backups" then
@@ -1113,7 +1113,7 @@ function GearHelper:Refresh()
 	pcall(function()
 		local left, top, right = self.wnd:GetAnchorOffsets()
 		local middle = (left + right) / 2
-		self.wnd:SetAnchorOffsets(middle - width / 2, top, middle + width / 2, top + top_edge + bottom + height)
+		self.wnd:SetAnchorOffsets(middle - WIDTH / 2, top, middle + WIDTH / 2, top + top_edge + bottom + height)
 	end)
 end
 
@@ -1789,6 +1789,21 @@ end
 function GearHelper:OnTab(_, control)
 	local tab = call(control, "GetData")
 	if tab and not self.drawing then self:ShowTab(tab) end
+end
+
+function GearHelper:DrawHelp(list)
+	local top = 0
+	for i, line in ipairs(HELP) do
+		if line == "" then
+			top = top + HELP_GAP
+		else
+			local row = self:Load("GearHelperLine", list)
+			row:SetAnchorOffsets(0, top, 0, top + HELP_STEP)
+			row:FindChild("Line"):SetText((line:gsub("^%+", "")))
+			-- The rest of a line sits close under it.
+			top = top + ((HELP[i + 1] or ""):sub(1, 1) == "+" and HELP_LINE or HELP_STEP)
+		end
+	end
 end
 
 -- The ? in the corner: the help, and back again.

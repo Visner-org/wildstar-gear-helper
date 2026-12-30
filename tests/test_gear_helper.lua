@@ -633,7 +633,7 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 	-- Help.
 	addon:OnHelp() eq(part("Title").text, "Gear Helper") eq(part("WearGear").shown, false) eq(#rows(), 12)
 	eq(rows()[1]:FindChild("Heading").text, "SET UP") eq(rows()[7]:FindChild("Key").text, "Wear")
-	eq(rows()[12]:FindChild("Line").text, "Wear abilities replaces what's on that Action Set")
+	eq(rows()[12]:FindChild("Line").text, "Abilities not saved as a set are replaced for good")
 	addon:OnHelp() eq(part("Title").text, "Your sets")
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear nope") has(chat[1], 'nothing saved as "nope"')
 	me.spec = 1 fire("slash", "gearhelper", "wear tank gear") has(chat[2], "Tank gear")

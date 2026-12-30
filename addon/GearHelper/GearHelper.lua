@@ -798,8 +798,8 @@ local HELP = {
 	{ "Update", "Saves what you have now over that set" },
 	{ "Backups", "All your sets, from the last 28 hours" },
 	"-",
-	{ "Careful" },
-	{ "", "Wear abilities replaces what's on that Action Set" },
+	{ "Before you wear" },
+	{ "", "Abilities not saved as a set are replaced for good" },
 }
 local HELP_STEP, HELP_HEAD, HELP_RULE, HELP_COLUMN = 26, 30, 22, 110
 local BACKUP_EVERY, BACKUP_KEEP = 3600, 28 * 3600

@@ -783,7 +783,7 @@ local HELP = table.concat({
 	"With Action Set: the two switch together.",
 	"Switching Action Set by hand changes gear only.",
 }, "\n\n")
-local HELP_HEIGHT = 250
+local HELP_HEIGHT = 300
 
 local function place(node, l, t, r, b, left, top, right, bottom)
 	node.LAnchorPoint, node.TAnchorPoint, node.RAnchorPoint, node.BAnchorPoint = l, t, r, b
@@ -843,7 +843,7 @@ local function forms()
 			place(framed(words({ Name = "Title", Font = "CRB_HeaderSmall", TextColor = "UI_TextHoloTitle", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 42, -EDGE, 68),
 			tab_button("Tab1", -225), tab_button("Tab2", -75), tab_button("Tab3", 75),
 			role_button("Role1"), role_button("Role2"), role_button("Role3"),
-			place(framed(words({ Name = "HelpText", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 116, -EDGE, 116 + 250),
+			place(framed(words({ Name = "HelpText", Font = "CRB_InterfaceLarge", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 116, -EDGE, 116 + 300),
 			place({ __XmlNode = "Control", Name = "Rows", Class = "Window", BGColor = "white", RelativeToClient = 0, NoClip = 1 },
 				0, 0, 1, 1, EDGE, TOP, -EDGE, -BOTTOM),
 			place(framed(words({ Name = "Empty", DT_CENTER = 1, DT_VCENTER = 1 })), 0, 0, 1, 0, EDGE, TOP, -EDGE, TOP + ROW),

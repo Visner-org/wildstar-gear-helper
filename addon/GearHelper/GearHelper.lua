@@ -771,16 +771,15 @@ end
 
 -- Heights: one row, above the rows, below them. EDGE: from a window's side to well inside its frame, which starts 30 in.
 local ROW, TOP, BOTTOM, EDGE = 58, 156, 146, 48
-local SETS_BOTTOM, SET_ROW = 230, 40   -- the sets tab has its buttons below
+local SETS_BOTTOM, SET_ROW = 190, 40   -- the sets tab has its buttons below
 local HEADING = 34
 local ROLE_WIDTH = 150
-local SET_CONTROLS = { "WearSet", "UpdateSet", "DeleteSet", "LinkSet" }
+local SET_CONTROLS = { "WearSet", "UpdateSet", "DeleteSet" }
 local HELP = table.concat({
 	"Upgrades: better gear in your bags.",
-	"Sets: your gear and abilities, saved by name.",
-	"Wear: puts the picked set on.",
-	"Update: saves what you have now over it.",
-	"With Action Set: the two switch together.",
+	"Sets: wear the gear and pick the Action Set you want together, then press New set.",
+	"Wear: puts both back.",
+	"Update: saves what you have now over the set.",
 	"Switching Action Set by hand changes gear only.",
 }, "\n\n")
 local HELP_HEIGHT = 300
@@ -850,10 +849,10 @@ local function forms()
 			place(framed(words({ Name = "Empty", DT_CENTER = 1, DT_VCENTER = 1 })), 0, 0, 1, 0, EDGE, TOP, -EDGE, TOP + ROW),
 			place(framed(words({ Name = "Status", DT_CENTER = 1, TextColor = "UI_TextHoloBodyHighlight" })), 0, 1, 1, 1, EDGE, -BOTTOM, -EDGE, -106),
 			place(button({ Name = "Close", Text = "Close", event("ButtonSignal", "OnClose") }), 0.5, 1, 0.5, 1, -80, -110, 80, -37),
-			place(button({ Name = "WearSet", Base = SET_BUTTON, Text = "Wear", event("ButtonSignal", "OnWearSet") }), 0, 1, 0, 1, EDGE + 208, -190, EDGE + 302, -150),
-			place(button({ Name = "UpdateSet", Base = SET_BUTTON, Text = "Update", event("ButtonSignal", "OnUpdateSet") }), 0, 1, 0, 1, EDGE + 306, -190, EDGE + 404, -150),
-			place(button({ Name = "DeleteSet", Base = SET_BUTTON, Text = "Delete", event("ButtonSignal", "OnDeleteSet") }), 0, 1, 0, 1, EDGE + 408, -190, EDGE + 504, -150),
-			place(button({ Name = "LinkSet", Base = SET_BUTTON, event("ButtonSignal", "OnLinkSet") }), 0.5, 1, 0.5, 1, -170, -148, 170, -112),
+			place(button({ Name = "WearSet", Base = SET_BUTTON, Text = "Wear", event("ButtonSignal", "OnWearSet") }), 0, 1, 0, 1, EDGE + 208, -150, EDGE + 302, -110),
+			place(button({ Name = "UpdateSet", Base = SET_BUTTON, Text = "Update", event("ButtonSignal", "OnUpdateSet") }), 0, 1, 0, 1, EDGE + 306, -150, EDGE + 404, -110),
+			place(button({ Name = "DeleteSet", Base = SET_BUTTON, Text = "Delete", event("ButtonSignal", "OnDeleteSet") }), 0, 1, 0, 1, EDGE + 408, -150, EDGE + 504, -110),
+
 		}), 0.5, 0.5, 0.5, 0.5, -300, -200, 300, 200),
 		place({ __XmlNode = "Form", Name = "GearHelperRow", Class = "Window", BGColor = "white", TextColor = "white", RelativeToClient = 1,
 			place({ __XmlNode = "Control", Name = "Icon", Class = "Window", Picture = 1, BGColor = "white", RelativeToClient = 1,
@@ -927,7 +926,7 @@ function GearHelper:Open()
 		self:Refresh()
 	else
 		for i = 1, 3 do call(call(self.wnd, "FindChild", "Role" .. i), "Show", false) end
-		for _, name in ipairs({ "Tab1", "Tab2", "Help", "HelpText", "WearSet", "UpdateSet", "DeleteSet", "LinkSet" }) do
+		for _, name in ipairs({ "Tab1", "Tab2", "Help", "HelpText", "WearSet", "UpdateSet", "DeleteSet" }) do
 			call(call(self.wnd, "FindChild", name), "Show", false)
 		end
 		self:Text("Title", "Gear Helper")
@@ -1269,6 +1268,16 @@ local function load_skills(skills)
 	return "failed"
 end
 
+-- Several sets can go with one Action Set: switching by hand puts on the one saved or worn last.
+function GearHelper:Used(set)
+	for _, group in pairs(self.sets) do
+		for _, other in ipairs(group.list) do
+			if other.spec == set.spec then other.last = nil end
+		end
+	end
+	set.last = true
+end
+
 -- A new set under this name, or with no name: what's worn goes over the picked one.
 function GearHelper:SaveSet(role, name)
 	local items = self:Worn()
@@ -1285,6 +1294,8 @@ function GearHelper:SaveSet(role, name)
 	end
 	set.items, set.skills = items, skills_now()
 	set.from = set.skills and current_spec() or nil
+	set.spec = current_spec()
+	self:Used(set)
 	self.sure = nil
 	self:Refresh()
 	local skills = set.skills and ", " .. #set.skills .. (#set.skills == 1 and " ability" or " abilities") or ""
@@ -1319,6 +1330,7 @@ function GearHelper:WearSet(role, set, gearOnly)
 			return self:Report("Switching to Action Set " .. set.spec .. "...")
 		end
 	end
+	if set.spec then self:Used(set) end
 	if not game("GameLib", "EquipBagItem") or not game("GameLib", "GetBagItem") then
 		return self:Report("The game won't let add-ons put gear on.")
 	end
@@ -1418,25 +1430,6 @@ function GearHelper:FollowUpgrade(role, slot, old, item)
 	end
 end
 
--- Ties the picked set to the Action Set in use, or unties it. Each Action Set has one gear set at most.
-function GearHelper:LinkSet(role)
-	local set, spec = self:Picked(role), current_spec()
-	if not set or not spec then return end
-	local untie, lost = set.spec == spec, nil
-	for _, group in pairs(self.sets) do
-		for _, other in ipairs(group.list) do
-			if other.spec == spec then
-				other.spec = nil
-				if other ~= set then lost = other.name end
-			end
-		end
-	end
-	set.spec = not untie and spec or nil
-	self:Refresh()
-	self:Report(untie and set.name .. " no longer goes with Action Set " .. spec .. "."
-		or set.name .. " and Action Set " .. spec .. " now switch together." .. (lost and " " .. lost .. " no longer does." or ""))
-end
-
 function GearHelper:OnSpecChanged(_, problem)
 	local fine = game("AbilityBook", "CodeEnumSpecError", "Ok")
 	if problem ~= nil and fine ~= nil and problem ~= fine then
@@ -1453,13 +1446,16 @@ function GearHelper:OnSpecSwap()
 	self.wanted = nil
 	if not spec then return end
 	if wanted and wanted.set.spec == spec then return self:WearSet(wanted.role, wanted.set) end
+	local found
 	for role, group in pairs(self.sets) do
 		for i, set in ipairs(group.list) do
-			if set.spec == spec then
-				group.picked = i
-				return self:WearSet(role, set, true)
-			end
+			if set.spec == spec and (not found or set.last) then found = { role = role, group = group, i = i, set = set } end
 		end
+	end
+	if found then
+		found.group.picked = found.i
+		self:Refresh()
+		return self:WearSet(found.role, found.set, true)
 	end
 	self:Refresh()
 end
@@ -1471,14 +1467,6 @@ function GearHelper:DrawSets(list)
 	local set, group = self:Picked(role)
 	for _, name in ipairs(SET_CONTROLS) do call(part(name), "Show", set ~= nil) end
 	self:Text("DeleteSet", set and self.sure == set and "Sure?" or "Delete")
-	local spec = current_spec()
-	call(part("LinkSet"), "Show", set ~= nil and spec ~= nil)
-	if set and spec then
-		self:Text("LinkSet", set.spec == spec and "With Action Set " .. spec .. ": yes"
-			or set.spec and "With Action Set " .. set.spec .. " (change to " .. spec .. ")"
-			or "With Action Set " .. spec .. ": no")
-	end
-
 	local rows = {}
 	for i, other in ipairs(group and group.list or {}) do
 		rows[i] = { other.name .. (other.spec and "  (Action Set " .. other.spec .. ")" or ""), i, other == set }
@@ -1569,7 +1557,6 @@ end
 
 function GearHelper:OnWearSet() self.sure = nil self:WearSet() end
 function GearHelper:OnUpdateSet() self.sure = nil self:SaveSet() end
-function GearHelper:OnLinkSet() self.sure = nil self:LinkSet(self.me.role) end
 
 function GearHelper:OnDeleteSet()
 	local set = self:Picked(self.me.role)
@@ -1951,7 +1938,7 @@ function GearHelper:OnRestore(level, data)
 					end
 				end
 				if #items > 0 then
-					group.list[#group.list + 1] = { name = tostring(set.name), spec = tonumber(set.spec), from = tonumber(set.from), items = items,
+					group.list[#group.list + 1] = { name = tostring(set.name), spec = tonumber(set.spec), from = tonumber(set.from), last = set.last and true or nil, items = items,
 						skills = #skills > 0 and skills or nil }
 				end
 			end

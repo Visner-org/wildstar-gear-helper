@@ -543,9 +543,9 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	eq(part("Tab1").text, "Upgrades") eq(part("Tab2").text, "Sets") eq(part("Help").shown, true)
 	assert(part("Tab1").checked) eq(part("WearSet").shown, false)
 	tab(2) eq(part("Title").text, "Your questing sets") assert(part("Tab2").checked and part("Role1").shown)
-	eq(#rows(), 1) eq(rows()[1].text, "+ New set...") eq(part("WearSet").shown, false) eq(part("LinkSet").shown, false)
+	eq(#rows(), 1) eq(rows()[1].text, "+ New set...") eq(part("WearSet").shown, false)
 	choose(1) name("  ") eq(addon.nameWnd:FindChild("Words").text, "Type a name first.")
-	name("Dungeon") eq(status(), "Saved Dungeon: 2 pieces, 3 abilities.") eq(rows()[1].text, "Dungeon") assert(rows()[1].checked)
+	name("Dungeon") eq(status(), "Saved Dungeon: 2 pieces, 3 abilities.") eq(rows()[1].text, "Dungeon  (Action Set 1)") assert(rows()[1].checked)
 	eq(part("WearSet").shown, true) eq(addon.nameWnd, nil)
 	addon:OnWearSet() eq(status(), "You're already wearing Dungeon.")
 	-- A second set, with other gear and other abilities.
@@ -578,11 +578,9 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	local function names(set) local out = {} for _, piece in ipairs(set.items) do out[#out + 1] = piece.name end table.sort(out) return table.concat(out, ", ") end
 	eq(names(addon.sets.questing.list[1]), "Better Hat, Tank Gloves")
 	eq(names(addon.sets.questing.list[2]), "Other Gloves, Other Hat")
-	-- Action Sets: one set each.
-	tab(2)
-	eq(part("LinkSet").text, "With Action Set 1: no") addon:OnLinkSet() eq(part("LinkSet").text, "With Action Set 1: yes")
-	eq(rows()[1].text, "Dungeon  (Action Set 1)")
-	choose(2) me.spec = 2 addon:Refresh() eq(part("LinkSet").text, "With Action Set 2: no") addon:OnLinkSet()
+	-- Each set remembers the Action Set it was saved on.
+	tab(2) eq(rows()[1].text, "Dungeon  (Action Set 1)") eq(rows()[2].text, "PvP  (Action Set 2)")
+	eq(part("LinkSet"), nil)
 	-- Switched by hand: the gear follows, the abilities are left.
 	wear(hat2, gloves2) carry(better, gloves) me.bar = { 12, 0, 0, 0, 0, 0, 0, 0, 90, 500 }
 	me.spec = 1 fire("SpecChanged", 1, 0) tick() tick() tick() tick()
@@ -592,12 +590,16 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	eq(worn[SLOT.Head], better)
 	fire("SpecChanged", 2, 0) tick() tick() tick() tick() eq(worn[SLOT.Head], hat2) eq(me.bar[1], 13) eq(status(), "Wearing PvP.")
 	fire("SpecChanged", 2, 3) eq(status(), "The game didn't switch the Action Set. Try again in a moment.")
+	me.spec = 2 choose(3) name("Spare") eq(rows()[3].text, "Spare  (Action Set 2)")
+	assert(addon.sets.questing.list[3].last and not addon.sets.questing.list[2].last and addon.sets.questing.list[1].last)
+	choose(1) fire("SpecChanged", 2, 0) tick() tick() tick() tick() assert(rows()[3].checked)
+	choose(3) addon:OnDeleteSet() addon:OnDeleteSet() me.spec = 1
 	-- Abilities never go onto another Action Set than the one they were saved from.
 	me.spec = 2 me.bar = { 11, 0, 0, 0, 0, 0, 0, 0, 90, 500 }
-	local set = addon.sets.questing.list[1] set.spec = nil for _, other in ipairs(addon.sets.questing.list) do if other ~= set then other.spec = nil end end
-	wear(hat2, gloves2) carry(better, gloves) addon.sets.questing.picked = 1 addon:Refresh() addon:OnWearSet() tick() tick() tick() tick()
+	addon.sets.questing.list[1].spec = 2 wear(hat2, gloves2) carry(better, gloves) addon.sets.questing.picked = 1 addon:Refresh()
+	addon:OnWearSet() tick() tick() tick() tick()
 	eq(me.bar[1], 11) eq(status(), "Wearing Dungeon. Abilities left alone: they're from Action Set 1.")
-	addon.sets.questing.list[1].spec, addon.sets.questing.list[2].spec = 1, 2
+	addon.sets.questing.list[1].spec = 1
 	-- Saved with the character, and read back.
 	local saved = addon:OnSave(3)
 	addon.sets = {} addon:OnRestore(3, saved) eq(#addon.sets.questing.list, 2) eq(addon.sets.questing.list[2].spec, 2)
@@ -610,7 +612,7 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	addon:OnDeleteSet() eq(part("DeleteSet").text, "Sure?") addon:OnDeleteSet() eq(status(), "Deleted Dungeon.")
 	eq(#addon.sets.questing.list, 1)
 	-- The help tab.
-	addon:OnHelp() eq(part("HelpText").shown, true) has(part("HelpText").text, "Wear: puts the picked set on.")
+	addon:OnHelp() eq(part("HelpText").shown, true) has(part("HelpText").text, "Wear: puts both back.")
 	eq(part("Rows").shown, false) eq(part("WearSet").shown, false) eq(part("Role1").shown, false)
 	addon:OnHelp() eq(part("HelpText").shown, false) eq(part("Title").text, "Your questing sets")
 	tab(1) eq(part("Rows").shown, true)

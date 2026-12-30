@@ -4,6 +4,7 @@ A WildStar add-on for people who don't want to think about gear. Type `/gearhelp
 
 - **What to put on:** gear in your bags that's better than what you wear, with a button to put it on.
 - **What's coming up:** quests near your level that give something better.
+- **Sets:** save your abilities and your gear, and swap them together.
 
 You can choose between questing, damage and tanking or healing, depending on your class. It also adds a line to an
 item's tooltip, and says so in chat when you pick up something better.

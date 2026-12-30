@@ -841,7 +841,8 @@ local function forms()
 	return { __XmlNode = "Forms",
 		place(window({ Name = "GearHelperMain",
 			place(framed(words({ Name = "Title", Font = "CRB_HeaderSmall", TextColor = "UI_TextHoloTitle", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 42, -EDGE, 68),
-			tab_button("Tab1", -225), tab_button("Tab2", -75), tab_button("Tab3", 75),
+			tab_button("Tab1", -150), tab_button("Tab2", 0),
+			place(button({ Name = "Help", Base = SET_BUTTON, Text = "?", event("ButtonSignal", "OnHelp") }), 1, 0, 1, 0, -76, 40, -44, 70),
 			role_button("Role1"), role_button("Role2"), role_button("Role3"),
 			place(framed(words({ Name = "HelpText", Font = "CRB_InterfaceLarge", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 116, -EDGE, 116 + 300),
 			place({ __XmlNode = "Control", Name = "Rows", Class = "Window", BGColor = "white", RelativeToClient = 0, NoClip = 1 },
@@ -926,7 +927,7 @@ function GearHelper:Open()
 		self:Refresh()
 	else
 		for i = 1, 3 do call(call(self.wnd, "FindChild", "Role" .. i), "Show", false) end
-		for _, name in ipairs({ "Tab1", "Tab2", "Tab3", "HelpText", "WearSet", "UpdateSet", "DeleteSet", "LinkSet" }) do
+		for _, name in ipairs({ "Tab1", "Tab2", "Help", "HelpText", "WearSet", "UpdateSet", "DeleteSet", "LinkSet" }) do
 			call(call(self.wnd, "FindChild", name), "Show", false)
 		end
 		self:Text("Title", "Gear Helper")
@@ -1004,7 +1005,7 @@ function GearHelper:DrawHeading(list, top)
 	row:FindChild("Heading"):SetText("Coming up")
 end
 
-local TABS = { { "upgrades", "Upgrades" }, { "sets", "Sets" }, { "help", "Help" } }
+local TABS = { { "upgrades", "Upgrades" }, { "sets", "Sets" } }
 
 function GearHelper:Refresh()
 	if not self.wnd or not self.best then return end
@@ -1023,6 +1024,7 @@ function GearHelper:Refresh()
 			button:SetCheck(entry[1] == tab)
 		end
 	end)
+	call(part("Help"), "Show", true)
 	if tab == "help" then
 		for i = 1, 3 do call(part("Role" .. i), "Show", false) end
 	else
@@ -1536,7 +1538,17 @@ end
 
 function GearHelper:OnTab(_, control)
 	local tab = call(control, "GetData")
-	if not tab or self.drawing then return end
+	if tab and not self.drawing then self:ShowTab(tab) end
+end
+
+-- The ? in the corner: the help, and back again.
+function GearHelper:OnHelp()
+	if self.tab == "help" then return self:ShowTab(self.before or "upgrades") end
+	self.before = self.tab or "upgrades"
+	self:ShowTab("help")
+end
+
+function GearHelper:ShowTab(tab)
 	self.tab, self.sure, self.statusId = tab, nil, nil
 	self:Text("Status", "")
 	if self:Scan() then

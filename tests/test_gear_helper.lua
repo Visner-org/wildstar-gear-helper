@@ -540,7 +540,7 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	local function tab(i) addon:OnTab(part("Tab" .. i), part("Tab" .. i)) end
 	local function choose(i) addon:OnChooseSet(rows()[i], rows()[i]) end
 	local function name(text) addon.nameWnd:FindChild("Input").text = text addon:OnNameSave() end
-	eq(part("Tab1").text, "Upgrades") eq(part("Tab2").text, "Sets") eq(part("Tab3").text, "Help")
+	eq(part("Tab1").text, "Upgrades") eq(part("Tab2").text, "Sets") eq(part("Help").shown, true)
 	assert(part("Tab1").checked) eq(part("WearSet").shown, false)
 	tab(2) eq(part("Title").text, "Your questing sets") assert(part("Tab2").checked and part("Role1").shown)
 	eq(#rows(), 1) eq(rows()[1].text, "+ New set...") eq(part("WearSet").shown, false) eq(part("LinkSet").shown, false)
@@ -604,9 +604,10 @@ test("sets tab: named ones per role, gear and abilities, upgrades follow", funct
 	addon:OnDeleteSet() eq(part("DeleteSet").text, "Sure?") addon:OnDeleteSet() eq(status(), "Deleted Dungeon.")
 	eq(#addon.sets.questing.list, 1)
 	-- The help tab.
-	tab(3) eq(part("HelpText").shown, true) has(part("HelpText").text, "Wear: puts the picked set on.")
+	addon:OnHelp() eq(part("HelpText").shown, true) has(part("HelpText").text, "Wear: puts the picked set on.")
 	eq(part("Rows").shown, false) eq(part("WearSet").shown, false) eq(part("Role1").shown, false)
-	tab(1) eq(part("HelpText").shown, false) eq(part("Rows").shown, true)
+	addon:OnHelp() eq(part("HelpText").shown, false) eq(part("Title").text, "Your questing sets")
+	tab(1) eq(part("Rows").shown, true)
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear tank") has(chat[1], "No tank set saved yet.")
 end)
 

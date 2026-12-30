@@ -790,6 +790,7 @@ local HELP = table.concat({
 	"1. Wear your gear, press + New under Gear.",
 	"2. Set up your Action Set, press + New under Abilities.",
 	"3. Link them: click an ability dot, then a gear dot.",
+	"Up to 12 of each.",
 	"",
 	"Wear abilities: you get the linked gear too.",
 	"Wear gear: gear only.",

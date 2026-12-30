@@ -134,13 +134,22 @@ local function new_game(class, level)
 	DialogSys = { DialogState_QuestComplete = 9 }
 	Tooltip = {}
 	me.spec = 1
-	AbilityBook = { CodeEnumSpecError = { Ok = 0, InCombat = 3 }, GetCurrentSpec = function() return me.spec end,
+	me.bar, me.tiers, me.refuse = { 11, 12, 0, 0, 0, 0, 0, 0, 90, 500 }, { [11] = 3, [12] = 2, [13] = 1 }, false
+	Spell = { CodeEnumSpellTag = { Assault = 1, Support = 2, Utility = 3 } }
+	ActionSetLib = { CodeEnumLimitedActionSetResult = { Ok = 0, InCombat = 4 },
+		GetCurrentActionSet = function() local out = {} for i, id in ipairs(me.bar) do out[i] = id end return out end,
+		RequestActionSetChanges = function(ids) if me.refuse then return { eResult = 4 } end me.bar = ids return { eResult = 0 } end }
+	AbilityBook = { ClearCachedLASUpdates = function() end, UpdateSpellTier = function(id, tier) me.tiers[id] = tier end,
+		GetAbilitiesList = function(tag) local out = {}
+			if tag == 1 then for id, tier in pairs(me.tiers) do out[#out + 1] = { nId = id, bIsActive = true, nCurrentTier = tier } end end
+			return out end,
+		CodeEnumSpecError = { Ok = 0, InCombat = 3 }, GetCurrentSpec = function() return me.spec end,
 		SetCurrentSpec = function(n) me.spec = n handlers.switched = n end }
 	Print = function() end
 	-- What the add-on must never touch.
 	for _, name in ipairs({ "SellItemToVendor", "DeleteItem", "SalvageItem" }) do GameLib[name] = function() error(name) end end
 end
-for _, name in ipairs({ "Apollo", "GameLib", "Item", "Unit", "Quest", "ApolloTimer", "QuestLib", "Episode", "AbilityBook" }) do package.preload[name] = function() return true end end
+for _, name in ipairs({ "Apollo", "GameLib", "Item", "Unit", "Quest", "ApolloTimer", "QuestLib", "Episode", "AbilityBook", "ActionSetLib", "Spell" }) do package.preload[name] = function() return true end end
 
 local function fire(e, ...) addon[handlers[e]](addon, ...) end
 local function tick()   -- runs the timers set until now
@@ -523,61 +532,70 @@ test("more rows than fit: doesn't hide what to do", function()
 	local b = rows()[1]:FindChild("Wear") addon:OnWear(b, b) addon:Refresh() has(status(), "right-click it in your bags")
 end)
 
-test("gear sets: named ones per role, swap back, upgrades follow", function()
+test("sets tab: named ones per role, gear and abilities, upgrades follow", function()
 	new_game()
 	local hat, gloves = item("Tank Hat", "Head", { [SP] = 50 }), item("Tank Gloves", "Hands", { [SP] = 50 })
 	wear(hat, gloves) start() gear()
 	local function part(name) return addon.wnd:FindChild(name) end
-	local function list() return part("SetList").kids end
-	local function choose(i) addon:OnPickSet() addon:OnChooseSet(list()[i], list()[i]) end
+	local function tab(i) addon:OnTab(part("Tab" .. i), part("Tab" .. i)) end
+	local function choose(i) addon:OnChooseSet(rows()[i], rows()[i]) end
 	local function name(text) addon.nameWnd:FindChild("Input").text = text addon:OnNameSave() end
-	eq(part("PickSet").text, "New questing set...") eq(part("WearSet").shown, false) eq(part("LinkSet").shown, false)
-	addon:OnPickSet() name("  ") eq(addon.nameWnd:FindChild("Words").text, "Type a name first.")
-	name("Dungeon") eq(status(), "Saved Dungeon: 2 pieces.") eq(part("PickSet").text, "Dungeon  v") eq(part("WearSet").shown, true)
-	eq(addon.nameWnd, nil)
+	eq(part("Tab1").text, "Upgrades") eq(part("Tab2").text, "Sets") eq(part("Tab3").text, "Help")
+	assert(part("Tab1").checked) eq(part("WearSet").shown, false)
+	tab(2) eq(part("Title").text, "Your questing sets") assert(part("Tab2").checked and part("Role1").shown)
+	eq(#rows(), 1) eq(rows()[1].text, "+ New set...") eq(part("WearSet").shown, false) eq(part("LinkSet").shown, false)
+	choose(1) name("  ") eq(addon.nameWnd:FindChild("Words").text, "Type a name first.")
+	name("Dungeon") eq(status(), "Saved Dungeon: 2 pieces, 3 abilities.") eq(rows()[1].text, "Dungeon") assert(rows()[1].checked)
+	eq(part("WearSet").shown, true) eq(addon.nameWnd, nil)
 	addon:OnWearSet() eq(status(), "You're already wearing Dungeon.")
+	-- A second set, with other gear and other abilities.
 	local hat2, gloves2 = item("Other Hat", "Head", { [AP] = 10 }), item("Other Gloves", "Hands", { [AP] = 10 })
 	wear(hat2, gloves2) carry(hat, gloves)
-	-- A second set under the same role.
-	addon:OnPickSet() eq(list()[1].text, "Dungeon") eq(list()[2].text, "+ New set...")
-	eq(part("Rows").shown, false) addon:OnPickSet() eq(part("Rows").shown, true) addon:OnPickSet()
-	addon:OnChooseSet(list()[2], list()[2]) name("dungeon") eq(addon.nameWnd:FindChild("Words").text, "There's already a set with that name.")
-	name("PvP") eq(part("PickSet").text, "PvP  v")
-	equip = function(n)   -- swaps with what's worn in that place
+	me.bar, me.tiers = { 13, 0, 0, 0, 0, 0, 0, 0, 90, 500 }, { [11] = 1, [12] = 1, [13] = 4 }
+	choose(2) name("dungeon") eq(addon.nameWnd:FindChild("Words").text, "There's already a set with that name.")
+	name("PvP") assert(rows()[2].checked and not rows()[1].checked)
+	equip = function(n)
 		local new = bags[n] local old = worn[new.slot]
 		worn[new.slot], bags[n], new.place, old.place = new, old, new.slot, 256 + n - 1
 		return 0
 	end
-	choose(1) eq(part("PickSet").text, "Dungeon  v") eq(status(), "Press Wear to switch to Dungeon.")
+	choose(1) eq(status(), "Press Wear to switch to Dungeon.")
 	combat = true addon:OnWearSet() eq(status(), "You're in a fight. Try again after it.") combat = false
 	addon:OnWearSet() eq(status(), "Putting on Dungeon...")
+	eq(table.concat(me.bar, ","), "11,12,0,0,0,0,0,0,90,500,0,0") eq(me.tiers[11], 3) eq(me.tiers[12], 2) eq(me.tiers[13], 1)
 	addon:OnWearSet() eq(status(), "One at a time.")
 	tick() tick() tick()
-	eq(worn[SLOT.Head], hat) eq(worn[SLOT.Hands], gloves) eq(status(), "Wearing Dungeon.") eq(addon.swap, nil)
+	eq(worn[SLOT.Head], hat) eq(worn[SLOT.Hands], gloves) eq(status(), "Wearing Dungeon.")
+	me.refuse = true choose(2) addon:OnWearSet() tick() tick() tick()
+	has(status(), "The game didn't take the abilities.") me.refuse = false
 	-- A piece that's gone is named, the rest still goes on.
-	wear(hat2, gloves2) carry(gloves)
+	choose(1) wear(hat2, gloves2) carry(gloves)
 	addon:OnWearSet() tick() tick() tick() eq(status(), "Couldn't put on: Tank Hat") eq(worn[SLOT.Hands], gloves)
 	-- An upgrade put on from the window joins the sets that had the old piece.
 	wear(hat, gloves) local better = item("Better Hat", "Head", { [AP] = 500 }) carry(better)
-	addon:OnChange() tick()
+	tab(1) addon:OnChange() tick()
 	local b = rows()[1]:FindChild("Wear") addon:OnWear(b, b) tick()
 	local function names(set) local out = {} for _, piece in ipairs(set.items) do out[#out + 1] = piece.name end table.sort(out) return table.concat(out, ", ") end
 	eq(names(addon.sets.questing.list[1]), "Better Hat, Tank Gloves")
 	eq(names(addon.sets.questing.list[2]), "Other Gloves, Other Hat")
-	-- Action Sets: one gear set each, put on at the switch.
+	-- Action Sets: one set each.
+	tab(2)
 	eq(part("LinkSet").text, "With Action Set 1: no") addon:OnLinkSet() eq(part("LinkSet").text, "With Action Set 1: yes")
+	eq(rows()[1].text, "Dungeon  (Action Set 1)")
 	choose(2) me.spec = 2 addon:Refresh() eq(part("LinkSet").text, "With Action Set 2: no") addon:OnLinkSet()
-	wear(hat2, gloves2) carry(better, gloves)
+	-- Switched by hand: the gear follows, the abilities are left.
+	wear(hat2, gloves2) carry(better, gloves) me.bar = { 12, 0, 0, 0, 0, 0, 0, 0, 90, 500 }
 	me.spec = 1 fire("SpecChanged", 1, 0) tick() tick() tick() tick()
-	eq(worn[SLOT.Head], better) eq(part("PickSet").text, "Dungeon  v")
-	-- And the other way: wearing a set switches to its Action Set, then the gear follows.
+	eq(worn[SLOT.Head], better) eq(me.bar[1], 12) assert(rows()[1].checked)
+	-- Wear switches the Action Set, then gear and abilities follow.
 	carry(hat2, gloves2) choose(2) addon:OnWearSet() eq(handlers.switched, 2) eq(status(), "Switching to Action Set 2...")
 	eq(worn[SLOT.Head], better)
-	fire("SpecChanged", 2, 0) tick() tick() tick() tick() eq(worn[SLOT.Head], hat2) eq(status(), "Wearing PvP.")
+	fire("SpecChanged", 2, 0) tick() tick() tick() tick() eq(worn[SLOT.Head], hat2) eq(me.bar[1], 13) eq(status(), "Wearing PvP.")
 	fire("SpecChanged", 2, 3) eq(status(), "The game didn't switch the Action Set. Try again in a moment.")
 	-- Saved with the character, and read back.
 	local saved = addon:OnSave(3)
 	addon.sets = {} addon:OnRestore(3, saved) eq(#addon.sets.questing.list, 2) eq(addon.sets.questing.list[2].spec, 2)
+	eq(#addon.sets.questing.list[2].skills, 2)
 	-- The older shape, one unnamed set for a role, gets the role's name.
 	addon:OnRestore(3, { sets = { tank = { { slot = SLOT.Head, id = 7, name = "Hat" } } } })
 	eq(addon.sets.tank.list[1].name, "Tank") eq(addon.sets.tank.list[1].items[1].id, 7)
@@ -585,6 +603,10 @@ test("gear sets: named ones per role, swap back, upgrades follow", function()
 	addon.sets = {} addon:OnRestore(3, saved) addon.sets.questing.picked = 1 addon:Refresh()
 	addon:OnDeleteSet() eq(part("DeleteSet").text, "Sure?") addon:OnDeleteSet() eq(status(), "Deleted Dungeon.")
 	eq(#addon.sets.questing.list, 1)
+	-- The help tab.
+	tab(3) eq(part("HelpText").shown, true) has(part("HelpText").text, "Wear: puts the picked set on.")
+	eq(part("Rows").shown, false) eq(part("WearSet").shown, false) eq(part("Role1").shown, false)
+	tab(1) eq(part("HelpText").shown, false) eq(part("Rows").shown, true)
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear tank") has(chat[1], "No tank set saved yet.")
 end)
 
@@ -594,13 +616,6 @@ test("the new button is told about once", function()
 	fire("UpdateInventory") tick() eq(#chat, 1)
 	local saved = addon:OnSave(1) assert(saved.told)
 	addon.told = false addon:OnRestore(1, saved) assert(addon.told)
-end)
-
-test("help: a few lines, opens and closes", function()
-	new_game() wear(item("Old Hat", "Head", { [AP] = 100 })) start() gear()
-	addon:OnHelp() has(addon.helpWnd:FindChild("Lines").text, "Wear: puts the picked set on.")
-	local wnd = addon.helpWnd addon:OnHelp() assert(wnd.gone and not addon.helpWnd)
-	addon:OnHelp() wnd = addon.helpWnd addon:OnClose() assert(wnd.gone)
 end)
 
 -- A made-up quest list. q: id, level, rewards and what differs from "nothing special".
@@ -641,7 +656,7 @@ test("coming up: the window and its words", function()
 	eq(text(3, "What"), "Head: much better") eq(text(3, "Why"), "From the quest Log 14, which you have now")
 	eq(text(4, "What"), "Feet: much better") eq(rows()[2]:FindChild("Icon").data, base[501]) eq(rows()[2]:FindChild("Wear"), nil)
 	eq(rows()[1].offsets[2], 58) eq(rows()[2].offsets[2], 92) eq(rows()[4].offsets[4], 266)
-	eq(addon.wnd.offsets[4] - addon.wnd.offsets[2], 116 + 230 + 58 + 34 + 3 * 58)
+	eq(addon.wnd.offsets[4] - addon.wnd.offsets[2], 156 + 146 + 58 + 34 + 3 * 58)
 	log[14], log[15] = 2, 3 addon:Refresh()
 	eq(text(3, "Why"), "From the quest Log 14, ready to hand in")
 	eq(text(4, "What"), "Hands: you wear nothing there now")

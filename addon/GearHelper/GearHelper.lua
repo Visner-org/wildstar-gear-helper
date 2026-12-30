@@ -455,6 +455,10 @@ end
 function GearHelper:OnScanTimer()
 	self.scanTimer = nil
 	if self:Scan() then
+		if not self.told then   -- once, for everyone's characters
+			self.told = true
+			say('new button! Open the game menu (bottom left) and pin "Gear Helper" to your bar.')
+		end
 		self:Announce()
 		self:Refresh()
 	elseif self.tries < 30 then   -- still loading
@@ -1513,7 +1517,7 @@ end
 function GearHelper:OnMenu()
 	pcall(function()
 		Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "Gear Helper",
-			{ "GearHelperToggle", "", "Icon_Windows32_UI_CRB_InterfaceMenu_Runecrafting" })
+			{ "GearHelperToggle", "", "Icon_Windows32_UI_CRB_InterfaceMenu_Keybindings" })
 	end)
 end
 
@@ -1546,12 +1550,15 @@ function GearHelper:OnSlash(_, args)
 end
 
 function GearHelper:OnSave(level)
+	if level ~= nil and level == game("GameLib", "CodeEnumAddonSaveLevel", "Account") then return { told = self.told } end
 	if level == nil or level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") then return nil end
 	return { version = 1, role = self.role, quiet = self.quiet, sets = self.sets }
 end
 
 function GearHelper:OnRestore(level, data)
-	if level == nil or level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") or type(data) ~= "table" then return end
+	if type(data) ~= "table" or level == nil then return end
+	if level == game("GameLib", "CodeEnumAddonSaveLevel", "Account") then self.told = data.told == true return end
+	if level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") then return end
 	if type(data.role) == "string" then self.role = data.role end
 	self.quiet = data.quiet == true
 	self.sets = {}

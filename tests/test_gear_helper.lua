@@ -149,7 +149,7 @@ local function waiting()
 	for _, timer in ipairs(timers) do if timer.method ~= "OnHookTooltips" then n = n + 1 end end
 	return n
 end
-local function start() dofile(FILE) addon:OnLoad() tick() end
+local function start(untold) dofile(FILE) addon:OnLoad() addon.told = not untold tick() end
 local function gear() fire("slash", "gearhelper", "") return addon.wnd end
 local function rows() return addon.wnd:FindChild("Rows").kids end
 local function text(i, part) return rows()[i]:FindChild(part).text end
@@ -354,7 +354,7 @@ test("role: stance, healers, saved", function()
 	eq(addon.wnd:FindChild("Title").text, "Best gear for damage") role("healing")
 	eq(addon.wnd:FindChild("Title").text, "Best gear for healing")
 	fire("slash", "gearhelper", "quiet")
-	eq(addon:OnSave(1), nil) local saved = addon:OnSave(3)
+	eq(addon:OnSave(1).role, nil) local saved = addon:OnSave(3)
 	dofile(FILE) addon:OnRestore(1, { role = "damage" }) addon:OnRestore(3, saved) addon:OnRestore(3, nil) addon:OnLoad() tick() gear()
 	eq(addon.wnd:FindChild("Title").text, "Best gear for healing") assert(addon.quiet)
 	new_game(5, 50) wear(item("Old Hat", "Head", { [AP] = 100 })) dofile(FILE) addon:OnRestore(3, { role = "questing" })
@@ -562,6 +562,14 @@ test("the button in the game's menu", function()
 	fire("GearHelperToggle") local wnd = addon.wnd assert(wnd and wnd.shown)
 	fire("GearHelperToggle") assert(wnd.gone and not addon.wnd)
 	Event_FireGenericEvent = nil
+end)
+
+test("the new button is told about once", function()
+	new_game() wear(item("Old Hat", "Head", { [AP] = 100 })) start(true)
+	eq(#chat, 1) has(chat[1], 'pin "Gear Helper"')
+	fire("UpdateInventory") tick() eq(#chat, 1)
+	local saved = addon:OnSave(1) assert(saved.told)
+	addon.told = false addon:OnRestore(1, saved) assert(addon.told)
 end)
 
 -- A made-up quest list. q: id, level, rewards and what differs from "nothing special".

@@ -631,9 +631,9 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 	for i = #list("gear") + 1, 12 do addon:SaveSet("gear", "G" .. i) end
 	eq(row("gear", "new"), nil) eq(#list("gear"), 12) addon:SaveSet("gear", "one more") eq(status(), "That's 12. Delete one first.")
 	-- Help.
-	addon:OnHelp() eq(part("Title").text, "Gear Helper") eq(part("WearGear").shown, false) eq(#rows(), 13)
-	eq(rows()[11]:FindChild("Line").text, "and before Update or Delete. Kept 28 hours.")
-	assert(rows()[13].offsets[4] <= 300, rows()[13].offsets[4])
+	addon:OnHelp() eq(part("Title").text, "Gear Helper") eq(part("WearGear").shown, false) eq(#rows(), 12)
+	eq(rows()[1]:FindChild("Heading").text, "SET UP") eq(rows()[7]:FindChild("Key").text, "Wear")
+	eq(rows()[12]:FindChild("Line").text, "Wear abilities replaces what's on that Action Set")
 	addon:OnHelp() eq(part("Title").text, "Your sets")
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear nope") has(chat[1], 'nothing saved as "nope"')
 	me.spec = 1 fire("slash", "gearhelper", "wear tank gear") has(chat[2], "Tank gear")

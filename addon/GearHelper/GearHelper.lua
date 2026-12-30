@@ -786,25 +786,22 @@ local SET_CONTROLS = {
 }
 local KINDS = { "abilities", "gear" }
 local UNLINKED = "ff4a6a70"   -- a dot with no line
--- One line each, so they can be set apart. "": a new group. A leading "+": the rest of the line above.
+-- A heading (one word in a list), a line across ("-"), or a name in the left column and what it does.
 local HELP = {
-	"1. Wear your gear, press + New under Gear.",
-	"2. Set up your Action Set, press + New under Abilities.",
-	"3. Link them: click an ability dot, then a gear dot.",
-	"The same two dots again unlinks. Up to 12 of each.",
-	"",
-	"Wear abilities: you get the linked gear too.",
-	"Wear gear: gear only.",
-	"Switching Action Set yourself puts its gear on.",
-	"Wear abilities replaces that Action Set: save it first.",
-	"Update: saves what you have now over that set.",
-	"Backups: all your sets, saved hourly if changed,",
-	"+and before Update or Delete. Kept 28 hours.",
-	"",
-	"Macro: /gearhelper wear and the set's name.",
-	"Upgrades tab: better gear in your bags.",
+	{ "Set up" },
+	{ "1.", "Wear your gear, press + New under Gear" },
+	{ "2.", "Set up abilities, press + New under Abilities" },
+	{ "3.", "Click an ability dot, then a gear dot" },
+	"-",
+	{ "Buttons" },
+	{ "Wear", "Abilities bring their gear. Gear is gear only." },
+	{ "Update", "Saves what you have now over that set" },
+	{ "Backups", "All your sets, from the last 28 hours" },
+	"-",
+	{ "Careful" },
+	{ "", "Wear abilities replaces what's on that Action Set" },
 }
-local HELP_LINE, HELP_STEP, HELP_GAP, HELP_HEIGHT = 18, 22, 9, 300
+local HELP_STEP, HELP_HEAD, HELP_RULE, HELP_COLUMN = 26, 30, 22, 110
 local BACKUP_EVERY, BACKUP_KEEP = 3600, 28 * 3600
 local BACKUP_EXTRA = 8                     -- copies taken just before something was overwritten or deleted
 local BACKUP_DOWN, BACKUP_WIDTH = 12, 224  -- the list of them: rows in a column, and a column's width
@@ -913,8 +910,11 @@ local function forms()
 			return node
 		end)(), 0, 0, 0, 0, 0, 0, DOT, DOT),
 		place({ __XmlNode = "Form", Name = "GearHelperLine", Class = "Window", BGColor = "white", TextColor = "white", RelativeToClient = 1,
-			place(words({ Name = "Line", Font = "CRB_InterfaceLarge", DT_CENTER = 1 }), 0, 0, 1, 1, 0, 0, 0, 0),
+			place(words({ Name = "Key", Font = "CRB_InterfaceLarge", TextColor = "UI_TextHoloTitle" }), 0, 0, 0, 1, 8, 0, HELP_COLUMN, 0),
+			place(words({ Name = "Line", Font = "CRB_InterfaceLarge" }), 0, 0, 1, 1, HELP_COLUMN, 0, 0, 0),
 		}, 0, 0, 1, 0, 0, 0, 0, HELP_STEP),
+		place({ __XmlNode = "Form", Name = "GearHelperRule", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteFill",
+			BGColor = "4033ccff", RelativeToClient = 1 }, 0, 0, 1, 0, 0, 0, 0, 1),
 		place((function()
 			local node = button({ Name = "GearHelperBackupRow", Base = SET_BUTTON, event("ButtonSignal", "OnBackup") })
 			node.__XmlNode = "Form"
@@ -1087,8 +1087,8 @@ function GearHelper:Refresh()
 
 	local height
 	if tab == "help" then
-		height = HELP_HEIGHT
-		pcall(self.DrawHelp, self, list)
+		local ok, drawn = pcall(self.DrawHelp, self, list)
+		height = ok and drawn or 300
 	elseif tab == "sets" then
 		height = self:DrawSets(list)
 	elseif tab == "backups" then
@@ -1791,19 +1791,28 @@ function GearHelper:OnTab(_, control)
 	if tab and not self.drawing then self:ShowTab(tab) end
 end
 
+-- Gives the height.
 function GearHelper:DrawHelp(list)
 	local top = 0
-	for i, line in ipairs(HELP) do
-		if line == "" then
-			top = top + HELP_GAP
+	for _, part in ipairs(HELP) do
+		if part == "-" then
+			local rule = self:Load("GearHelperRule", list)
+			rule:SetAnchorOffsets(0, top + HELP_RULE / 2, 0, top + HELP_RULE / 2 + 1)
+			top = top + HELP_RULE
+		elseif not part[2] then
+			local row = self:Load("GearHelperHeading", list)
+			row:SetAnchorOffsets(0, top - 6, 0, top + HELP_HEAD - 6)
+			row:FindChild("Heading"):SetText(part[1]:upper())
+			top = top + HELP_HEAD
 		else
 			local row = self:Load("GearHelperLine", list)
 			row:SetAnchorOffsets(0, top, 0, top + HELP_STEP)
-			row:FindChild("Line"):SetText((line:gsub("^%+", "")))
-			-- The rest of a line sits close under it.
-			top = top + ((HELP[i + 1] or ""):sub(1, 1) == "+" and HELP_LINE or HELP_STEP)
+			row:FindChild("Key"):SetText(part[1])
+			row:FindChild("Line"):SetText(part[2])
+			top = top + HELP_STEP
 		end
 	end
+	return top
 end
 
 -- The ? in the corner: the help, and back again.

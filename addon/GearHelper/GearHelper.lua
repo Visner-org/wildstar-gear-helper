@@ -817,6 +817,9 @@ local function window(node)
 	return node
 end
 
+-- The look of the role buttons: the Holo_Blue ones are squashed to a line when this low.
+local SET_BUTTON = "BK3:btnHolo_ListView_Simple"
+
 local function forms()
 	return { __XmlNode = "Forms",
 		place(window({ Name = "GearHelperMain",
@@ -827,13 +830,13 @@ local function forms()
 			place(framed(words({ Name = "Empty", DT_CENTER = 1, DT_VCENTER = 1 })), 0, 0, 1, 0, EDGE, TOP, -EDGE, TOP + ROW),
 			place(framed(words({ Name = "Status", DT_CENTER = 1, TextColor = "UI_TextHoloBodyHighlight" })), 0, 1, 1, 1, EDGE, -BOTTOM, -EDGE, -106),
 			place(button({ Name = "Close", Text = "Close", event("ButtonSignal", "OnClose") }), 0.5, 1, 0.5, 1, -80, -110, 80, -37),
-			place(button({ Name = "PickSet", event("ButtonSignal", "OnPickSet") }), 0, 1, 0, 1, EDGE, -190, EDGE + 204, -150),
-			place(button({ Name = "WearSet", Text = "Wear", event("ButtonSignal", "OnWearSet") }), 0, 1, 0, 1, EDGE + 208, -190, EDGE + 302, -150),
-			place(button({ Name = "UpdateSet", Text = "Update", event("ButtonSignal", "OnUpdateSet") }), 0, 1, 0, 1, EDGE + 306, -190, EDGE + 404, -150),
-			place(button({ Name = "DeleteSet", Text = "Delete", event("ButtonSignal", "OnDeleteSet") }), 0, 1, 0, 1, EDGE + 408, -190, EDGE + 504, -150),
-			place(button({ Name = "LinkSet", event("ButtonSignal", "OnLinkSet") }), 0.5, 1, 0.5, 1, -170, -148, 170, -112),
+			place(button({ Name = "PickSet", Base = SET_BUTTON, event("ButtonSignal", "OnPickSet") }), 0, 1, 0, 1, EDGE, -190, EDGE + 204, -150),
+			place(button({ Name = "WearSet", Base = SET_BUTTON, Text = "Wear", event("ButtonSignal", "OnWearSet") }), 0, 1, 0, 1, EDGE + 208, -190, EDGE + 302, -150),
+			place(button({ Name = "UpdateSet", Base = SET_BUTTON, Text = "Update", event("ButtonSignal", "OnUpdateSet") }), 0, 1, 0, 1, EDGE + 306, -190, EDGE + 404, -150),
+			place(button({ Name = "DeleteSet", Base = SET_BUTTON, Text = "Delete", event("ButtonSignal", "OnDeleteSet") }), 0, 1, 0, 1, EDGE + 408, -190, EDGE + 504, -150),
+			place(button({ Name = "LinkSet", Base = SET_BUTTON, event("ButtonSignal", "OnLinkSet") }), 0.5, 1, 0.5, 1, -170, -148, 170, -112),
 			-- Last, so it lies over the rest when open.
-			place({ __XmlNode = "Control", Name = "SetList", Class = "Window", BGColor = "white", RelativeToClient = 0, NoClip = 1 },
+			place({ __XmlNode = "Control", Name = "SetList", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteFill", BGColor = "ff0c262c", RelativeToClient = 0, NoClip = 1 },
 				0, 1, 0, 1, EDGE, -226, EDGE + 204, -190),
 		}), 0.5, 0.5, 0.5, 0.5, -300, -200, 300, 200),
 		place({ __XmlNode = "Form", Name = "GearHelperRow", Class = "Window", BGColor = "white", TextColor = "white", RelativeToClient = 1,
@@ -854,7 +857,7 @@ local function forms()
 			place(words({ Name = "Why", Font = "CRB_InterfaceSmall" }), 0, 0, 1, 1, 58, 24, 0, 0),
 		}, 0, 0, 1, 0, 0, 0, 0, ROW),
 		place((function()
-			local node = button({ Name = "GearHelperSetItem", event("ButtonSignal", "OnChooseSet") })
+			local node = button({ Name = "GearHelperSetItem", Base = SET_BUTTON, event("ButtonSignal", "OnChooseSet") })
 			node.__XmlNode = "Form"
 			return node
 		end)(), 0, 0, 1, 0, 0, 0, 0, 36),

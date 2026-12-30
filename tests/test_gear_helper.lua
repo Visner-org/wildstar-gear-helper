@@ -71,6 +71,8 @@ local function fake_window(node)
 	function wnd:SetAnchorOffsets(...) self.offsets = { ... } end
 	function wnd:SetActionData(kind, text) assert(kind == 7) copied = text end
 	function wnd:AddPixie(pixie) drawn[#drawn + 1] = { self, pixie } end
+	function wnd:DestroyAllPixies() for i = #drawn, 1, -1 do if drawn[i][1] == self then table.remove(drawn, i) end end end
+	function wnd:SetBGColor(color) self.color = color end
 	return wnd
 end
 
@@ -531,8 +533,21 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 		for _, r in ipairs(rows()) do if type(r.data) == "table" and r.data.kind == kind and r.data.i == i then return r end end
 	end
 	local function choose(kind, i) local r = assert(row(kind, i), "no row") addon:OnChooseSet(r, r) end
-	local function link(i) for _, r in ipairs(rows()) do if r.data == i then return r end end end
-	local function press(i) addon:OnLink(link(i), link(i)) end
+	local function dot(kind, i)
+		for _, r in ipairs(rows()) do
+			if r.node.Name == "GearHelperDot" and r.data.kind == kind and r.data.i == i then return r end
+		end
+	end
+	local function click(kind, i) local d = assert(dot(kind, i), "no dot") addon:OnDot(d, d) end
+	local function join(a, g) click("abilities", a) click("gear", g) end
+	local function lines()   -- "ability row-gear row" for each line drawn
+		local out = {}
+		for _, d in ipairs(drawn) do
+			local at = d[2].loc.nOffsets
+			if d[2].bLine then out[#out + 1] = (at[2] - 17) / 34 .. "-" .. (at[4] - 17) / 34 end
+		end
+		return table.concat(out, " ")
+	end
 	local function name(text) addon.nameWnd:FindChild("Input").text = text addon:OnNameSave() end
 	local function wait() tick() tick() tick() tick() end
 	local function list(kind) return addon.sets[kind].list end
@@ -550,18 +565,23 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 	name("Tank gear") eq(status(), "Saved Tank gear: 2 pieces.") eq(row("gear", 1).text, "Tank gear") assert(row("gear", 1).checked)
 	eq(part("WearGear").shown, true) eq(part("WearAbilities").shown, false)
 	choose("abilities", "new") name("Dungeon") eq(status(), "Saved Dungeon: 3 abilities.")
-	eq(row("abilities", 1).text, "Dungeon  (AS 1)") eq(link(1).text, "Gear: none")
+	eq(row("abilities", 1).text, "Dungeon  (AS 1)") eq(lines(), "") eq(dot("abilities", 1):FindChild("Mark").shown, false)
 
 	local hat2, gloves2 = item("Other Hat", "Head", { [AP] = 10 }), item("Other Gloves", "Hands", { [AP] = 10 })
 	wear(hat2, gloves2) carry(hat, gloves)
 	choose("gear", "new") name("tank GEAR") eq(addon.nameWnd:FindChild("Words").text, "That name is taken.")
 	name("PvP gear")
-	-- The button goes round the gear sets, then none.
-	press(1) eq(link(1).text, "Gear: Tank gear") press(1) eq(link(1).text, "Gear: PvP gear")
-	press(1) eq(link(1).text, "Gear: none") press(1) eq(status(), "Dungeon goes with Tank gear.")
+	-- Two dots make a line; the same two again take it away.
+	click("gear", 1) eq(status(), "Click the dot beside abilities first.")
+	click("abilities", 1) eq(status(), "Now click the dot beside a gear set.") eq(dot("abilities", 1):FindChild("Mark").shown, true)
+	click("abilities", 1) eq(status(), "") eq(dot("abilities", 1):FindChild("Mark").shown, false)
+	join(1, 2) eq(status(), "Dungeon goes with PvP gear.") eq(lines(), "1-2")
+	join(1, 2) eq(status(), "Dungeon leaves your gear alone.") eq(lines(), "")
+	join(1, 2) join(1, 1) eq(lines(), "1-1")   -- another gear moves the line
+	eq(dot("abilities", 1):FindChild("Mark").color, dot("gear", 1):FindChild("Mark").color)
 	-- A second build on the same Action Set, sharing the gear.
 	me.bar, me.tiers = { 13, 0, 0, 0, 0, 0, 0, 0, 90, 500 }, { [11] = 1, [12] = 1, [13] = 4 }
-	choose("abilities", "new") name("Solo") press(2) eq(link(2).text, "Gear: Tank gear")
+	choose("abilities", "new") name("Solo") join(2, 1) eq(lines(), "1-1 2-1")
 
 	-- Gear alone never touches abilities.
 	choose("gear", 1) eq(status(), "Press Wear to switch to Tank gear.")
@@ -580,7 +600,7 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 
 	-- Another Action Set: switches first, then abilities and gear.
 	me.spec, me.bar = 2, { 12, 0, 0, 0, 0, 0, 0, 0, 90, 500 }
-	choose("abilities", "new") name("Healing") press(3) press(3) eq(link(3).text, "Gear: PvP gear")
+	choose("abilities", "new") name("Healing") join(3, 2) eq(lines(), "1-1 2-1 3-2")
 	me.spec = 1 wear(hat, gloves) carry(hat2, gloves2) choose("abilities", 3) addon:OnWearAbilities()
 	eq(handlers.switched, 2) eq(status(), "Switching to Action Set 2...") eq(worn[SLOT.Head], hat)
 	fire("SpecChanged", 2, 0) wait() eq(worn[SLOT.Head], hat2) eq(status(), "Wearing Healing.")
@@ -600,9 +620,10 @@ test("sets tab: abilities and gear apart, linked by a button", function()
 	local saved = addon:OnSave(3)
 	addon.sets = {} addon:OnRestore(3, saved) eq(#list("abilities"), 3) eq(#list("gear"), 2)
 	eq(list("abilities")[3].spec, 2) eq(list("abilities")[3].gear, "PvP gear")
+	addon:Refresh() eq(lines(), "1-1 2-1 3-2")
 	-- Delete asks first, and unlinks.
 	addon:Refresh() choose("gear", 2) addon:OnDeleteGear() eq(part("DeleteGear").text, "Sure?") addon:OnDeleteGear()
-	eq(status(), "Deleted PvP gear.") eq(link(3).text, "Gear: none")
+	eq(status(), "Deleted PvP gear.") eq(lines(), "1-1 2-1")
 	-- Twelve of each, no more.
 	for i = #list("gear") + 1, 12 do addon:SaveSet("gear", "G" .. i) end
 	eq(row("gear", "new"), nil) eq(#list("gear"), 12) addon:SaveSet("gear", "one more") eq(status(), "That's 12. Delete one first.")

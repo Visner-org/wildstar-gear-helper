@@ -774,8 +774,12 @@ local ROW, TOP, BOTTOM, EDGE = 58, 156, 146, 48
 local SETS_BOTTOM, SET_ROW = 190, 34   -- the sets tab has its buttons below
 local HEADING = 34
 local WIDTH, SETS_WIDTH = 600, 772
--- The sets tab's two columns, from the list's left edge: abilities (name, then its gear), and gear.
-local NAME_RIGHT, ABILITIES_RIGHT, GEAR_LEFT, GEAR_RIGHT = 206, 400, 416, 676
+-- The sets tab, from the list's left edge: abilities (name, then a dot), room for the lines, gear (a dot, then name).
+local NAME_WIDTH, DOT, GEAR_LEFT, GEAR_RIGHT = 232, 24, 412, 676
+local ABILITY_DOT = NAME_WIDTH + 6
+-- One colour for each gear set, so crossing lines can be told apart.
+local COLORS = { "ff33ccff", "ffffaa33", "ff66dd55", "ffff66aa", "ffffee44", "ffaa88ff",
+	"ffff6655", "ff44ddbb", "ffcc9966", "ff99aaff", "ffddff77", "ffffffff" }
 local SET_CONTROLS = {
 	abilities = { "WearAbilities", "UpdateAbilities", "DeleteAbilities" },
 	gear = { "WearGear", "UpdateGear", "DeleteGear" },
@@ -784,7 +788,7 @@ local KINDS = { "abilities", "gear" }
 local HELP = table.concat({
 	"Upgrades: better gear in your bags.",
 	"New abilities: saves your Action Set and its points. New gear: saves what you're wearing.",
-	"The button beside abilities picks the gear that goes with them.",
+	"Link them: click the dot beside abilities, then the dot beside gear. The same two again unlinks.",
 	"Wear abilities: loads them and puts that gear on. Wear gear: gear only.",
 	"Update: saves what you have now over the picked one.",
 	"Switching Action Set by hand changes gear only.",
@@ -885,12 +889,14 @@ local function forms()
 				event("ButtonCheck", "OnChooseSet"), event("ButtonUncheck", "OnChooseSet") })
 			node.__XmlNode = "Form"
 			return node
-		end)(), 0, 0, 0, 0, 0, 0, NAME_RIGHT, SET_ROW),
+		end)(), 0, 0, 0, 0, 0, 0, NAME_WIDTH, SET_ROW),
 		place((function()
-			local node = button({ Name = "GearHelperLinkRow", Base = SET_BUTTON, event("ButtonSignal", "OnLink") })
+			local node = button({ Name = "GearHelperDot", Base = "CRB_Basekit:kitBtn_Radio_Small", event("ButtonSignal", "OnDot"),
+				place(framed({ __XmlNode = "Control", Name = "Mark", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteCircle",
+					BGColor = "white", IgnoreMouse = 1 }), 0, 0, 1, 1, 6, 6, -6, -6) })
 			node.__XmlNode = "Form"
 			return node
-		end)(), 0, 0, 0, 0, 0, 0, ABILITIES_RIGHT - NAME_RIGHT - 4, SET_ROW),
+		end)(), 0, 0, 0, 0, 0, 0, DOT, DOT),
 		place(window({ Name = "GearHelperName",
 			-- The frame alone lets the window behind show through. Everything is inside the background, so it's on top.
 			place({ __XmlNode = "Control", Name = "Back", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteFill",
@@ -1045,6 +1051,7 @@ function GearHelper:Refresh()
 	local width = (tab == "sets" or tab == "help" and self.before == "sets") and SETS_WIDTH or WIDTH
 	local list = part("Rows")
 	call(list, "DestroyChildren")
+	call(list, "DestroyAllPixies")
 	call(list, "SetAnchorOffsets", EDGE, top_edge, -EDGE, -bottom)
 	call(part("Status"), "SetAnchorOffsets", EDGE, -bottom, -EDGE, -bottom + 40)
 	call(part("HelpText"), "Show", tab == "help")
@@ -1089,7 +1096,7 @@ end
 function GearHelper:OnClose()
 	local wnd = self.wnd
 	self.wnd, self.statusId = nil, nil
-	self.sure = nil
+	self.sure, self.linking = nil, nil
 	self:OnNameCancel()
 	if wnd then call(wnd, "Destroy") end
 end
@@ -1336,7 +1343,7 @@ function GearHelper:DeleteSet(kind)
 	for i, other in ipairs(group.list) do
 		if other == set then table.remove(group.list, i) break end
 	end
-	group.picked = 1
+	group.picked, self.linking = 1, nil
 	if #group.list == 0 then self.sets[kind] = nil end
 	if kind == "gear" then
 		for _, build in ipairs(self.sets.abilities and self.sets.abilities.list or {}) do
@@ -1515,7 +1522,29 @@ function GearHelper:OnSpecSwap()
 	if gear and not self:Busy() then self:PutOn(gear, gear.name) end
 end
 
--- The sets tab: abilities on the left, each with its gear beside it, and gear on the right. Gives the height.
+local function color(value)
+	if ApolloColor then return ApolloColor.new(value) end
+	return value
+end
+
+-- A dot's middle: beside the abilities or the gear in this row.
+local function dot_at(kind, i)
+	local left = kind == "abilities" and ABILITY_DOT or GEAR_LEFT
+	return left + DOT / 2, HEADING + (i - 1) * SET_ROW + SET_ROW / 2
+end
+
+-- lit: the colour inside it, or nothing.
+function GearHelper:DrawDot(list, kind, i, lit)
+	local dot = self:Load("GearHelperDot", list)
+	local x, y = dot_at(kind, i)
+	dot:SetAnchorOffsets(x - DOT / 2, y - DOT / 2, x + DOT / 2, y + DOT / 2)
+	dot:SetData({ kind = kind, i = i })
+	local mark = dot:FindChild("Mark")
+	mark:Show(lit ~= nil)
+	if lit then mark:SetBGColor(color(lit)) end
+end
+
+-- The sets tab: abilities on the left, gear on the right, and a line from each ability set to its gear.
 function GearHelper:DrawSets(list)
 	local function part(name) return call(self.wnd, "FindChild", name) end
 	local longest = 0
@@ -1526,10 +1555,10 @@ function GearHelper:DrawSets(list)
 			for _, name in ipairs(SET_CONTROLS[kind]) do call(part(name), "Show", set ~= nil) end
 			self:Text("Delete" .. proper(kind), set and self.sure == set and "Sure?" or "Delete")
 			local abilities = kind == "abilities"
-			local left = abilities and 0 or GEAR_LEFT
-			local right = abilities and NAME_RIGHT or GEAR_RIGHT
+			local left = abilities and 0 or GEAR_LEFT + DOT + 4
+			local right = abilities and NAME_WIDTH or GEAR_RIGHT
 			local heading = self:Load("GearHelperHeading", list)
-			heading:SetAnchorOffsets(left, 0, (abilities and ABILITIES_RIGHT or GEAR_RIGHT) - GEAR_RIGHT, HEADING)
+			heading:SetAnchorOffsets(left, 0, right - GEAR_RIGHT, HEADING)
 			heading:FindChild("Heading"):SetText(proper(kind))
 			local count = group and #group.list or 0
 			for i = 1, math.min(count + 1, MAX_SETS) do
@@ -1539,11 +1568,19 @@ function GearHelper:DrawSets(list)
 				row:SetText(not other and "+ New..." or other.name .. (other.spec and "  (AS " .. other.spec .. ")" or ""))
 				row:SetData({ kind = kind, i = other and i or "new" })
 				row:SetCheck(other ~= nil and other == set)
-				if other and abilities then
-					local link = self:Load("GearHelperLinkRow", list)
-					link:SetAnchorOffsets(NAME_RIGHT + 4, top, ABILITIES_RIGHT, top + SET_ROW)
-					link:SetText("Gear: " .. (other.gear or "none"))
-					link:SetData(i)
+				if other then
+					local lit = not abilities and COLORS[i] or nil
+					if abilities then
+						local _, at = self:Named("gear", other.gear)
+						if other == self.linking then lit = "ffffffff" elseif at then lit = COLORS[at] end
+						if at then
+							local x1, y1 = dot_at("abilities", i)
+							local x2, y2 = dot_at("gear", at)
+							list:AddPixie({ bLine = true, fWidth = 3, cr = color(COLORS[at]),
+								loc = { fPoints = { 0, 0, 0, 0 }, nOffsets = { x1 + DOT / 2, y1, x2 - DOT / 2, y2 } } })
+						end
+					end
+					self:DrawDot(list, kind, i, lit)
 				end
 				longest = math.max(longest, i)
 			end
@@ -1567,17 +1604,24 @@ function GearHelper:OnChooseSet(_, control)
 	if set then self:Status("Press Wear to switch to " .. set.name .. ".") end
 end
 
--- The gear beside an ability set: each press takes the next gear set, after the last one none.
-function GearHelper:OnLink(_, control)
-	local group = self.sets.abilities
-	local i = call(control, "GetData")
-	local build = group and group.list[i]
-	if not build then return end
-	local gear = self.sets.gear and self.sets.gear.list or {}
-	if #gear == 0 then return self:Status("Save a gear set first: New, under Gear.") end
-	local _, at = self:Named("gear", build.gear)
-	build.gear = gear[(at or 0) + 1] and gear[(at or 0) + 1].name or nil
-	group.picked, self.sure = i, nil
+-- Linking: the dot beside an ability set, then the dot beside a gear set. The same two again unlinks them.
+function GearHelper:OnDot(_, control)
+	local data = call(control, "GetData")
+	if type(data) ~= "table" then return end
+	local group = self.sets[data.kind]
+	local set = group and group.list[data.i]
+	if not set then return end
+	self.sure = nil
+	if data.kind == "abilities" then
+		self.linking = self.linking ~= set and set or nil
+		group.picked = data.i
+		self:Refresh()
+		return self:Status(self.linking and "Now click the dot beside a gear set." or "")
+	end
+	local build = self.linking
+	if not build then return self:Status("Click the dot beside abilities first.") end
+	self.linking = nil
+	build.gear = build.gear ~= set.name and set.name or nil
 	self:Refresh()
 	self:Status(build.gear and build.name .. " goes with " .. build.gear .. "." or build.name .. " leaves your gear alone.")
 end
@@ -1627,7 +1671,7 @@ function GearHelper:OnHelp()
 end
 
 function GearHelper:ShowTab(tab)
-	self.tab, self.sure, self.statusId = tab, nil, nil
+	self.tab, self.sure, self.statusId, self.linking = tab, nil, nil, nil
 	self:Text("Status", "")
 	if self:Scan() then
 		self:Announce(true)

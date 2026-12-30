@@ -24,8 +24,8 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
 - `/gearhelper` opens the window.
 - **Button:** open the game menu (bottom left) and pin **Gear Helper** to your bar.
 - **Sets:** the **Sets** tab keeps abilities and gear apart, up to 12 of each. **+ New...** saves what you have
-  now under a name. The button beside an ability set picks the gear that goes with it: wearing the abilities
-  puts that gear on too, and so does switching to their Action Set yourself. Wearing a gear set changes only gear.
+  now under a name. Click the dot beside an ability set, then the dot beside a gear set, to draw a line between them:
+  wearing those abilities puts that gear on too, and so does switching to their Action Set yourself. Wearing a gear set changes only gear.
   For a macro: `/gearhelper wear` and the set's name.
 - `/gearhelper quiet` turns the chat lines about better items off or on.
 - `/gearhelper debug` copies your gear's numbers, to report a problem.

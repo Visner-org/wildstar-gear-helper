@@ -785,6 +785,7 @@ local SET_CONTROLS = {
 	gear = { "WearGear", "UpdateGear", "DeleteGear" },
 }
 local KINDS = { "abilities", "gear" }
+local UNLINKED = "ff4a6a70"   -- a dot with no line
 local HELP = table.concat({
 	"Upgrades: better gear in your bags.",
 	"New abilities: saves your Action Set and its points. New gear: saves what you're wearing.",
@@ -897,9 +898,9 @@ local function forms()
 			return node
 		end)(), 0, 0, 0, 0, 0, 0, NAME_WIDTH, SET_ROW),
 		place((function()
-			local node = button({ Name = "GearHelperDot", Base = "CRB_Basekit:kitBtn_Radio_Small", event("ButtonSignal", "OnDot"),
+			local node = button({ Name = "GearHelperDot", Base = "", event("ButtonSignal", "OnDot"),
 				place(framed({ __XmlNode = "Control", Name = "Mark", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteCircle",
-					BGColor = "white", IgnoreMouse = 1 }), 0, 0, 1, 1, 6, 6, -6, -6) })
+					BGColor = "white", IgnoreMouse = 1 }), 0, 0, 1, 1, 5, 5, -5, -5) })
 			node.__XmlNode = "Form"
 			return node
 		end)(), 0, 0, 0, 0, 0, 0, DOT, DOT),
@@ -1557,8 +1558,7 @@ function GearHelper:DrawDot(list, kind, i, lit)
 	dot:SetAnchorOffsets(x - DOT / 2, y - DOT / 2, x + DOT / 2, y + DOT / 2)
 	dot:SetData({ kind = kind, i = i })
 	local mark = dot:FindChild("Mark")
-	mark:Show(lit ~= nil)
-	if lit then mark:SetBGColor(color(lit)) end
+	mark:SetBGColor(color(lit or UNLINKED))
 end
 
 -- The sets tab: abilities on the left, gear on the right, and a line from each ability set to its gear.

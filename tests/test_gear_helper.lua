@@ -548,7 +548,7 @@ test("gear sets: named ones per role, swap back, upgrades follow", function()
 		worn[new.slot], bags[n], new.place, old.place = new, old, new.slot, 256 + n - 1
 		return 0
 	end
-	choose(1) eq(part("PickSet").text, "Dungeon  v")
+	choose(1) eq(part("PickSet").text, "Dungeon  v") eq(status(), "Press Wear to switch to Dungeon.")
 	combat = true addon:OnWearSet() eq(status(), "You're in a fight. Try again after it.") combat = false
 	addon:OnWearSet() eq(status(), "Putting on Dungeon...")
 	addon:OnWearSet() eq(status(), "One at a time.")

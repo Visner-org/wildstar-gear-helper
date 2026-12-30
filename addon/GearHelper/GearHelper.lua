@@ -1388,6 +1388,8 @@ function GearHelper:OnChooseSet(_, control)
 	end
 	if choice and self.sets[self.me.role] then self.sets[self.me.role].picked = choice end
 	self:Refresh()
+	local set = self:Picked(self.me.role)
+	if set then self:Status("Press Wear to switch to " .. set.name .. ".") end
 end
 
 function GearHelper:OpenName()

@@ -1495,14 +1495,31 @@ function GearHelper:OnLoad()
 		ItemConfirmClearRestockOnEquip = "OnGameAsks",
 		Dialog_ShowState = "OnDialog",
 		Dialog_Close = "OnDialogClose",
+		InterfaceMenuListHasLoaded = "OnMenu",
+		GearHelperToggle = "OnToggle",
 	}) do
 		pcall(function() Apollo.RegisterEventHandler(name, method, self) end)
 	end
 	for _, command in ipairs({ "gearhelper", "ghelp" }) do   -- not /gear: another add-on, Gear, has it
 		pcall(function() Apollo.RegisterSlashCommand(command, "OnSlash", self) end)
 	end
+	self:OnMenu()
 	self:OnHookTooltips()
 	self:Schedule(3)
+end
+
+-- A line in the game's menu at the bottom left, which can be pinned to the bar. Said on loading too, as the menu
+-- may be there before us.
+function GearHelper:OnMenu()
+	pcall(function()
+		Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "Gear Helper",
+			{ "GearHelperToggle", "", "Icon_Windows32_UI_CRB_InterfaceMenu_Runecrafting" })
+	end)
+end
+
+-- Its button there opens the window, and closes it again.
+function GearHelper:OnToggle()
+	if self.wnd and call(self.wnd, "IsShown") ~= false then self:OnClose() else self:Open() end
 end
 
 function GearHelper:OnSlash(_, args)

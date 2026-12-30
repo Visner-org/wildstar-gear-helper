@@ -553,6 +553,17 @@ test("gear sets: save, swap back, upgrades follow", function()
 	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear tank") has(chat[1], "No tank set saved yet.")
 end)
 
+test("the button in the game's menu", function()
+	local listed
+	Event_FireGenericEvent = function(e, name, data) assert(e == "InterfaceMenuList_NewAddOn") listed = { name, data[1] } end
+	new_game() wear(item("Old Hat", "Head", { [AP] = 100 })) start()
+	eq(listed[1], "Gear Helper")
+	listed = nil fire("InterfaceMenuListHasLoaded") eq(listed[2], "GearHelperToggle")
+	fire("GearHelperToggle") local wnd = addon.wnd assert(wnd and wnd.shown)
+	fire("GearHelperToggle") assert(wnd.gone and not addon.wnd)
+	Event_FireGenericEvent = nil
+end)
+
 -- A made-up quest list. q: id, level, rewards and what differs from "nothing special".
 local function facts(...)
 	local quests = {}

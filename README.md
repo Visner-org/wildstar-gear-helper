@@ -22,6 +22,8 @@ It never sells, deletes or salvages anything, and it never picks a quest reward 
 ## Commands
 
 - `/gearhelper` opens the window.
+- **Gear sets:** press **Save … set** in the window to keep what you're wearing for the role you picked, and
+  **Wear … set** to put it all back on. As commands: `/gearhelper save tank`, `/gearhelper wear tank`.
 - `/gearhelper quiet` turns the chat lines about better items off or on.
 - `/gearhelper debug` copies your gear's numbers, to report a problem.
 

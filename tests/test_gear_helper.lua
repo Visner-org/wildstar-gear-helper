@@ -344,7 +344,7 @@ test("chat line for a better item, once, not in a fight, quiet", function()
 	fire("slash", "gearhelper", "quiet") eq(#chat, 3)
 	carry(new, item("Pants", "Legs", { [AP] = 9 })) fire("UpdateInventory") tick() eq(#chat, 3)
 	fire("slash", "gearhelper", "quiet") fire("UpdateInventory") tick() eq(#chat, 4)
-	fire("slash", "gearhelper", "help") eq(#chat, 7)
+	fire("slash", "gearhelper", "help") eq(#chat, 8)
 end)
 
 test("role: stance, healers, saved", function()
@@ -516,6 +516,41 @@ test("more rows than fit: doesn't hide what to do", function()
 	carry(unpack(all)) start() gear() eq(#rows(), 7) eq(status(), "1 more after these.")
 	equip = function() return 5 end
 	local b = rows()[1]:FindChild("Wear") addon:OnWear(b, b) addon:Refresh() has(status(), "right-click it in your bags")
+end)
+
+test("gear sets: save, swap back, upgrades follow", function()
+	new_game()
+	local hat, gloves = item("Tank Hat", "Head", { [SP] = 50 }), item("Tank Gloves", "Hands", { [SP] = 50 })
+	wear(hat, gloves) start() gear()
+	local save, use = addon.wnd:FindChild("SaveSet"), addon.wnd:FindChild("WearSet")
+	eq(save.text, "Save questing set") eq(use.shown, false)
+	addon:OnSaveSet() eq(status(), "Saved your questing set: 2 pieces.") eq(use.shown, true)
+	addon:OnWearSet() eq(status(), "You're already wearing your questing set.")
+	local hat2, gloves2 = item("Other Hat", "Head", { [AP] = 10 }), item("Other Gloves", "Hands", { [AP] = 10 })
+	wear(hat2, gloves2) carry(hat, gloves)
+	equip = function(n)   -- swaps with what's worn in that place
+		local new = bags[n] local old = worn[new.slot]
+		worn[new.slot], bags[n], new.place, old.place = new, old, new.slot, 256 + n - 1
+		return 0
+	end
+	combat = true addon:OnWearSet() eq(status(), "You're in a fight. Try again after it.") combat = false
+	addon:OnWearSet() eq(status(), "Putting on your questing set...")
+	addon:OnWearSet() eq(status(), "One at a time.")
+	tick() tick() tick()
+	eq(worn[SLOT.Head], hat) eq(worn[SLOT.Hands], gloves) eq(status(), "Wearing your questing set.") eq(addon.swap, nil)
+	-- A piece that's gone is named, the rest still goes on.
+	wear(hat2, gloves2) carry(gloves)
+	addon:OnWearSet() tick() tick() tick() eq(status(), "Couldn't put on: Tank Hat") eq(worn[SLOT.Hands], gloves)
+	-- An upgrade put on from the window joins the set.
+	wear(hat, gloves) local better = item("Better Hat", "Head", { [AP] = 500 }) carry(better)
+	addon:OnChange() tick()
+	local b = rows()[1]:FindChild("Wear") addon:OnWear(b, b) tick()
+	local names = {} for _, piece in ipairs(addon.sets.questing) do names[#names + 1] = piece.name end
+	table.sort(names) eq(table.concat(names, ", "), "Better Hat, Tank Gloves")
+	-- Saved with the character, and read back.
+	local saved = addon:OnSave(3)
+	addon.sets = {} addon:OnRestore(3, saved) eq(#addon.sets.questing, 2)
+	addon:OnClose() chat = {} fire("slash", "gearhelper", "wear tank") has(chat[1], "No tank set saved yet.")
 end)
 
 -- A made-up quest list. q: id, level, rewards and what differs from "nothing special".

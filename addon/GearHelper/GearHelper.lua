@@ -448,6 +448,7 @@ function GearHelper:OnChange() self:Schedule() end
 -- A loading screen: start waiting anew, in case it swallowed a timer.
 function GearHelper:OnChangeWorld()
 	self.scanTimer, self.wearTimer, self.wearing = nil, nil, nil
+	self.swapTimer, self.swap = nil, nil
 	self:Schedule(3)
 end
 
@@ -821,7 +822,9 @@ local function forms()
 				0, 0, 1, 1, EDGE, TOP, -EDGE, -BOTTOM),
 			place(framed(words({ Name = "Empty", DT_CENTER = 1, DT_VCENTER = 1 })), 0, 0, 1, 0, EDGE, TOP, -EDGE, TOP + ROW),
 			place(framed(words({ Name = "Status", DT_CENTER = 1, TextColor = "UI_TextHoloBodyHighlight" })), 0, 1, 1, 1, EDGE, -BOTTOM, -EDGE, -106),
-			place(button({ Name = "Close", Text = "Close", event("ButtonSignal", "OnClose") }), 0.5, 1, 0.5, 1, -95, -110, 95, -37),
+			place(button({ Name = "Close", Text = "Close", event("ButtonSignal", "OnClose") }), 0.5, 1, 0.5, 1, -80, -110, 80, -37),
+			place(button({ Name = "SaveSet", event("ButtonSignal", "OnSaveSet") }), 0.5, 1, 0.5, 1, -264, -110, -84, -37),
+			place(button({ Name = "WearSet", event("ButtonSignal", "OnWearSet") }), 0.5, 1, 0.5, 1, 84, -110, 264, -37),
 		}), 0.5, 0.5, 0.5, 0.5, -300, -200, 300, 200),
 		place({ __XmlNode = "Form", Name = "GearHelperRow", Class = "Window", BGColor = "white", TextColor = "white", RelativeToClient = 1,
 			place({ __XmlNode = "Control", Name = "Icon", Class = "Window", Picture = 1, BGColor = "white", RelativeToClient = 1,
@@ -876,6 +879,8 @@ function GearHelper:Open()
 		self:Refresh()
 	else
 		for i = 1, 3 do call(call(self.wnd, "FindChild", "Role" .. i), "Show", false) end
+		call(call(self.wnd, "FindChild", "SaveSet"), "Show", false)
+		call(call(self.wnd, "FindChild", "WearSet"), "Show", false)
 		self:Text("Title", "Gear Helper")
 		self:Text("Empty", "Your gear isn't loaded yet. Try again in a moment.")
 	end
@@ -958,6 +963,11 @@ function GearHelper:Refresh()
 	self.drawing = true   -- in case SetCheck counts as a click
 	pcall(self.DrawRoles, self)
 	self.drawing = false
+	local role = self.me.role
+	call(call(self.wnd, "FindChild", "SaveSet"), "Show", true)
+	self:Text("SaveSet", "Save " .. role .. " set")
+	call(call(self.wnd, "FindChild", "WearSet"), "Show", self.sets[role] ~= nil)
+	self:Text("WearSet", "Wear " .. role .. " set")
 	for _, worn in pairs(self.worn) do
 		if self.statusId and worn.id == self.statusId then self:Status("") end
 	end
@@ -1031,7 +1041,7 @@ function GearHelper:OnWear(_, control)
 	local pick = call(control, "GetData")
 	if type(pick) ~= "table" then return end
 	if in_combat() then return self:Status("You're in a fight. Try again after it.") end
-	if self.wearing then return self:Status("One at a time.", self.wearing.id) end
+	if self.wearing or self.swap then return self:Status("One at a time.", self.wearing and self.wearing.id) end
 	if not game("GameLib", "EquipBagItem") or not game("GameLib", "GetBagItem") or pick.place == nil then return self:ByHand(pick) end
 	local index = bag_index(pick)
 	if not index then
@@ -1039,6 +1049,7 @@ function GearHelper:OnWear(_, control)
 		self:Schedule()
 		return self:Status("Your bags changed. Try again.")
 	end
+	pick.role = self.me.role
 	self.wearing, self.asked = pick, false
 	self:Status("Putting it on...", pick.id)
 	local ok, result = pcall(function() return GameLib.EquipBagItem(index) end)
@@ -1072,8 +1083,132 @@ function GearHelper:OnWearCheck()
 	local on = worn ~= nil and worn.id == pick.id
 	self.lastWear = tostring(self.lastWear) .. (on and ", worn" or self.asked and ", the game asked" or ", not worn")
 	if not on and not self.asked then self:ByHand(pick) end
+	if on and pick.old then self:UpdateSet(pick.role, pick.slot, pick.old.id, pick.item) end
 	self:Refresh()
 end
+
+--------------------------------------------------------------------------------------------------
+-- Gear sets: one for each role button, to save what's worn and put it all back on
+--------------------------------------------------------------------------------------------------
+
+-- In the window when it's open, else in chat.
+function GearHelper:Report(text)
+	if self.wnd then self:Status(text) else say(text) end
+end
+
+local function pieces(n) return n .. (n == 1 and " piece" or " pieces") end
+
+-- self.sets[role] = a list of { slot, id, name }.
+function GearHelper:SaveSet(role)
+	if not self:Scan() then return self:Report("Your gear isn't loaded yet. Try again in a moment.") end
+	role = role or self.me.role
+	local set = {}
+	for slot, worn in pairs(self.worn) do
+		if worn.id then set[#set + 1] = { slot = slot, id = worn.id, name = name_of(worn.item) } end
+	end
+	if #set == 0 then return self:Report("You're not wearing anything to save.") end
+	self.sets[role] = set
+	self:Refresh()
+	self:Report("Saved your " .. role .. " set: " .. pieces(#set) .. ".")
+end
+
+function GearHelper:WearSet(role)
+	if not self:Scan() then return self:Report("Your gear isn't loaded yet. Try again in a moment.") end
+	role = role or self.me.role
+	local set = self.sets[role]
+	if not set then return self:Report("No " .. role .. " set saved yet.") end
+	if in_combat() then return self:Report("You're in a fight. Try again after it.") end
+	if self.wearing or self.swap then return self:Report("One at a time.") end
+	if not game("GameLib", "EquipBagItem") or not game("GameLib", "GetBagItem") then
+		return self:Report("The game won't let add-ons put gear on.")
+	end
+	self.swap = { role = role, todo = {}, done = 0, missed = {} }
+	for _, piece in ipairs(set) do
+		local worn = self.worn[piece.slot]
+		if not worn or worn.id ~= piece.id then self.swap.todo[#self.swap.todo + 1] = piece end
+	end
+	if #self.swap.todo == 0 then
+		self.swap = nil
+		return self:Report("You're already wearing your " .. role .. " set.")
+	end
+	self:Report("Putting on your " .. role .. " set...")
+	self:NextPiece()
+end
+
+-- One piece at a time: the next one goes when this one is seen to be on.
+function GearHelper:NextPiece()
+	local swap = self.swap
+	if not swap then return end
+	while true do
+		local piece = not in_combat() and table.remove(swap.todo, 1)
+		if not piece then return self:EndSwap() end
+		local unit, entry = player(), nil
+		for _, candidate in each(call(unit, "GetInventoryItems")) do
+			local item = type(candidate) == "table" and candidate.itemInBag or nil
+			if item and call(item, "GetItemId") == piece.id then entry = candidate break end
+		end
+		local index = entry and bag_index({ bag = entry.nBagSlot, id = piece.id, place = call(entry.itemInBag, "GetInventoryId") })
+		if index then
+			local ok, result = pcall(function() return GameLib.EquipBagItem(index) end)
+			self.lastWear = "set: result " .. tostring(result) .. " for bag place " .. index
+			if ok and (result == nil or result == (game("GameLib", "CodeEnumEquipItemResult", "Ok") or 0)) then
+				swap.piece, swap.looks = piece, 0
+				self.swapTimer = after(0.5, "OnSwapCheck", self)
+				if self.swapTimer then return end
+				swap.todo = {}   -- without timers, one piece for each press
+				swap.done = swap.done + 1
+				return self:EndSwap()
+			end
+		end
+		swap.missed[#swap.missed + 1] = piece.name
+	end
+end
+
+function GearHelper:OnSwapCheck()
+	local swap = self.swap
+	self.swapTimer = nil
+	if not swap or not swap.piece then return end
+	self:Scan()
+	local worn = self.worn and self.worn[swap.piece.slot]
+	if worn and worn.id == swap.piece.id then
+		swap.done = swap.done + 1
+	elseif swap.looks < 2 then   -- the game can take a moment
+		swap.looks = swap.looks + 1
+		self.swapTimer = after(1, "OnSwapCheck", self)
+		if self.swapTimer then return end
+	else
+		swap.missed[#swap.missed + 1] = swap.piece.name
+	end
+	swap.piece = nil
+	self:NextPiece()
+end
+
+function GearHelper:EndSwap()
+	local swap = self.swap
+	self.swap = nil
+	local text
+	if #swap.todo > 0 then
+		text = "Stopped for the fight. Press it again after."
+	elseif #swap.missed > 0 then
+		text = "Couldn't put on: " .. table.concat(swap.missed, ", ")
+	else
+		text = "Wearing your " .. swap.role .. " set."
+	end
+	if self:Scan() then self:Refresh() end
+	self:Report(text)
+end
+
+-- An upgrade put on from the window takes the old piece's place in that role's set.
+function GearHelper:UpdateSet(role, slot, old, item)
+	for _, piece in ipairs(self.sets[role] or {}) do
+		if piece.slot == slot and piece.id == old then
+			piece.id, piece.name = call(item, "GetItemId"), name_of(item)
+		end
+	end
+end
+
+function GearHelper:OnSaveSet() self:SaveSet() end
+function GearHelper:OnWearSet() self:WearSet() end
 
 --------------------------------------------------------------------------------------------------
 -- Quest rewards
@@ -1344,7 +1479,7 @@ end
 --------------------------------------------------------------------------------------------------
 
 function GearHelper:new()
-	return setmetatable({ known = {}, fixed = {}, tries = 0, hooks = 0, tips = { calls = 0, lines = 0 }, quiet = false }, self)
+	return setmetatable({ sets = {}, known = {}, fixed = {}, tries = 0, hooks = 0, tips = { calls = 0, lines = 0 }, quiet = false }, self)
 end
 
 function GearHelper:OnLoad()
@@ -1371,17 +1506,23 @@ function GearHelper:OnLoad()
 end
 
 function GearHelper:OnSlash(_, args)
-	local word = tostring(args or ""):lower():match("^%s*(%S*)")
+	local word, role = tostring(args or ""):lower():match("^%s*(%S*)%s*(%S*)")
+	if role == "" then role = nil end
 	if word == "" then
 		self:Open()
 	elseif word == "quiet" then
 		self.quiet = not self.quiet
 		say(self.quiet and "quiet. No more chat lines about better items in your bags. /gearhelper quiet turns them back on."
 			or "you'll get a chat line when a better item enters your bags.")
+	elseif word == "save" then
+		self:SaveSet(role)
+	elseif word == "wear" then
+		self:WearSet(role)
 	elseif word == "debug" then
 		self:OpenDebug()
 	else
 		say("/gearhelper shows what to put on, and quests that give something better.")
+		say("/gearhelper save tank saves what you wear as your tank set, /gearhelper wear tank puts it on. Also damage, healing, questing.")
 		say("/gearhelper quiet turns the chat lines about better items off or on.")
 		say("/gearhelper debug copies your gear's numbers, to report a problem.")
 	end
@@ -1389,13 +1530,23 @@ end
 
 function GearHelper:OnSave(level)
 	if level == nil or level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") then return nil end
-	return { version = 1, role = self.role, quiet = self.quiet }
+	return { version = 1, role = self.role, quiet = self.quiet, sets = self.sets }
 end
 
 function GearHelper:OnRestore(level, data)
 	if level == nil or level ~= game("GameLib", "CodeEnumAddonSaveLevel", "Character") or type(data) ~= "table" then return end
 	if type(data.role) == "string" then self.role = data.role end
 	self.quiet = data.quiet == true
+	self.sets = {}
+	for role, set in pairs(type(data.sets) == "table" and data.sets or {}) do
+		local list = {}
+		for _, piece in each(set) do
+			if type(piece) == "table" and piece.id and tonumber(piece.slot) then
+				list[#list + 1] = { slot = tonumber(piece.slot), id = tonumber(piece.id) or piece.id, name = tostring(piece.name) }
+			end
+		end
+		if #list > 0 then self.sets[role] = list end
+	end
 end
 
 pcall(function() Apollo.RegisterAddon(GearHelper:new(), false, "", {}) end)

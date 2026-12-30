@@ -825,6 +825,7 @@ local function forms()
 		place(window({ Name = "GearHelperMain",
 			place(framed(words({ Name = "Title", Font = "CRB_HeaderSmall", TextColor = "UI_TextHoloTitle", DT_CENTER = 1 })), 0, 0, 1, 0, EDGE, 42, -EDGE, 68),
 			role_button("Role1"), role_button("Role2"), role_button("Role3"),
+			place(button({ Name = "Help", Base = SET_BUTTON, Text = "Help", event("ButtonSignal", "OnHelp") }), 1, 0, 1, 0, -112, 40, -40, 70),
 			place({ __XmlNode = "Control", Name = "Rows", Class = "Window", BGColor = "white", RelativeToClient = 0, NoClip = 1 },
 				0, 0, 1, 1, EDGE, TOP, -EDGE, -BOTTOM),
 			place(framed(words({ Name = "Empty", DT_CENTER = 1, DT_VCENTER = 1 })), 0, 0, 1, 0, EDGE, TOP, -EDGE, TOP + ROW),
@@ -874,6 +875,13 @@ local function forms()
 				place(button({ Name = "Cancel", Text = "Cancel", event("ButtonSignal", "OnNameCancel") }), 0.5, 1, 0.5, 1, 10, -76, 200, -3),
 			}, 0, 0, 1, 1, 40, 40, -40, -34),
 		}), 0.5, 0.5, 0.5, 0.5, -270, -130, 270, 130),
+		place(window({ Name = "GearHelperHelpBox",
+			place({ __XmlNode = "Control", Name = "Back", Class = "Window", Picture = 1, Sprite = "BasicSprites:WhiteFill",
+				BGColor = "ff0c262c", RelativeToClient = 0, NoClip = 1,
+				place(framed(words({ Name = "Lines" })), 0, 0, 1, 1, 14, 10, -14, -84),
+				place(button({ Name = "Close", Text = "Close", event("ButtonSignal", "OnCloseHelp") }), 0.5, 1, 0.5, 1, -95, -76, 95, -3),
+			}, 0, 0, 1, 1, 40, 40, -40, -34),
+		}), 0.5, 0.5, 0.5, 0.5, -270, -170, 270, 170),
 		place(window({ Name = "GearHelperCopy",
 			place(framed(words({ Name = "Words", DT_CENTER = 1 })), 0, 0, 1, 1, EDGE, 48, -EDGE, -112),
 			place(button({ Name = "Copy", Class = "ActionConfirmButton", Text = "Copy" }), 0.5, 1, 0.5, 1, -200, -110, 0, -37),
@@ -1031,6 +1039,7 @@ function GearHelper:OnClose()
 	self.wnd, self.statusId = nil, nil
 	self.listOpen, self.sure = false, nil
 	self:OnNameCancel()
+	self:OnCloseHelp()
 	if wnd then call(wnd, "Destroy") end
 end
 
@@ -1423,6 +1432,30 @@ end
 function GearHelper:OnNameCancel()
 	local wnd = self.nameWnd
 	self.nameWnd = nil
+	if wnd then call(wnd, "Destroy") end
+end
+
+local HELP = table.concat({
+	"Questing / Damage / Tank: what counts as better.",
+	"Put on: wears that upgrade.",
+	"New set: saves what you're wearing.",
+	"Wear: puts the picked set on.",
+	"Update: saves what you're wearing over it.",
+	"With Action Set: the two switch together.",
+}, "\n\n")
+
+function GearHelper:OnHelp()
+	if self.helpWnd then return self:OnCloseHelp() end
+	pcall(function()
+		self.helpWnd = self:Load("GearHelperHelpBox", nil)
+		self.helpWnd:FindChild("Lines"):SetText(HELP)
+		self.helpWnd:Show(true)
+	end)
+end
+
+function GearHelper:OnCloseHelp()
+	local wnd = self.helpWnd
+	self.helpWnd = nil
 	if wnd then call(wnd, "Destroy") end
 end
 

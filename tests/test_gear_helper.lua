@@ -596,6 +596,13 @@ test("the new button is told about once", function()
 	addon.told = false addon:OnRestore(1, saved) assert(addon.told)
 end)
 
+test("help: a few lines, opens and closes", function()
+	new_game() wear(item("Old Hat", "Head", { [AP] = 100 })) start() gear()
+	addon:OnHelp() has(addon.helpWnd:FindChild("Lines").text, "Wear: puts the picked set on.")
+	local wnd = addon.helpWnd addon:OnHelp() assert(wnd.gone and not addon.helpWnd)
+	addon:OnHelp() wnd = addon.helpWnd addon:OnClose() assert(wnd.gone)
+end)
+
 -- A made-up quest list. q: id, level, rewards and what differs from "nothing special".
 local function facts(...)
 	local quests = {}
